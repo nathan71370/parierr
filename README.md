@@ -1,155 +1,99 @@
-# 🎲 Paris Villa
+<div align="center">
 
-Web app de paris à jouer entre potes pendant un séjour en villa. L'hôte ouvre la
-partie sur un PC (écran admin), chaque joueur rejoint depuis son téléphone via un
-code, et tout le monde mise ses jetons sur les autres pendant des mini-jeux.
+<img src="client/public/icons/icon-192.png" width="96" alt="" />
 
-Monorepo **TypeScript** aligné sur la structure de *marathon-plan* :
+# Paris Villa
 
-- **`frontend/`** — app **SvelteKit** (TypeScript), design system repris de
-  marathon (crème/encre, accent orange, Instrument Serif + Inter).
-- **`backend/`** — serveur **Node + Socket.io** autonome (TypeScript, exécuté
-  via `tsx`) pour le temps réel et les connexions. État **en mémoire** (rien
-  n'est persisté : c'est fait pour durer le temps d'une soirée).
-- **`shared/`** — **types partagés** (`types.ts`) ET la **logique de jeu**
-  (`gameStore.ts`, `gameLogic.ts`, `miniGames.ts`) : la même machine à états
-  tourne côté serveur (mode en ligne) et côté navigateur (mode local) → aucune
-  divergence.
+**Challenges on stage, chips on your phone.**
 
-### Deux modes de jeu
+A betting party game for a group of friends: a few of them take on a challenge, everyone else bets chips on the outcome from their phone.
 
-- **En ligne** : l'hôte ouvre la partie sur un PC (code + QR), les joueurs
-  rejoignent depuis leur téléphone et parient chacun sur leur écran.
-- **Local** (un seul appareil) : depuis l'accueil → « Jouer en local ». Aucun
-  code, tout est en mémoire dans le navigateur (jouable hors-ligne). On ajoute
-  les joueurs à la main et, pendant une manche, chaque parieur mise **à tour de
-  rôle** sur l'écran (hot-seat).
+[![Docker image](https://github.com/nathan71370/paris-villa/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/paris-villa/actions/workflows/docker.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 
-L'**acteur** qui remporte le mini-jeu touche une **récompense** configurable
-(défaut 50) pour motiver les joueurs — dans les deux modes.
+<a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
 
-Le frontend (port 5173) se connecte au backend (port 3001) via `socket.io-client`.
+</div>
 
-## Lancer en local
+![The host screen once bets are closed: three players on stage, the odds of each, and the ranking](docs/screenshots/host.png)
 
-```bash
-cd paris-villa
-npm run install:all   # installe racine + backend + frontend
-npm run dev           # lance backend (3001) ET frontend (5173) ensemble
-```
+## What it does
 
-`npm run dev` démarre les deux services en parallèle (via `concurrently`).
-Le frontend est sur **http://localhost:5173**, le backend sur **http://localhost:3001**.
+- **One screen for the room, one phone each**: the host opens a game on a TV, a laptop or a phone; players scan the QR code or type the four-letter code. No account, nothing to install.
+- **68 challenges to start with**: physical, skill, brain, and a New Year's Eve pack (the twelve grapes, the toast without "um", counting to midnight in your head…). Draw one at random, pick one from the list, or write your own.
+- **Three ways to bet**: *versus* (who wins?), *pass or fail* (one player tries, will they make it?) and *teams* (two sides, which one wins?).
+- **Hidden odds**: nobody sees what the others bet until bets are closed, then the odds show on every screen.
+- **Losers pay winners**: losing stakes are shared between winning bets in proportion to their stake. A winning bet always earns a minimum, and the player who wins on stage gets a reward.
+- **Jokers**: each player holds a couple of ×2 jokers for the whole game, to double the gain of a bet they feel sure about.
+- **Broke? A forfeit**: a player with no chips left draws a forfeit (with or without drinks, your call), then gets chips back from the host or by going on stage.
+- **Midnight**: on New Year's Eve the countdown is on every screen, the last ten seconds take the whole screen, then fireworks, and the house gives everyone chips.
+- **A real party**: latecomers can join at any time, a phone that fell asleep never blocks a round and comes back on its own, and a restart of the server does not lose the game.
+- **The podium**: end the game to get the ranking and the trophies (the oracle, the high roller, the star, the jackpot…), then start again with the same players.
+- **One-device mode**: no network at all, the phone is passed around and everyone bets in turn.
+- **In English or French**, light and dark, sounds and vibrations on phones, installable as an app.
 
-### Ouvrir l'écran admin (PC)
+| A player's phone | The result of a round |
+| --- | --- |
+| <img src="docs/screenshots/phone-bet.png" width="300" alt="A phone during bets: three players to choose from, the stake, and the ×2 joker turned on" /> | ![The host screen after a round: the winner, who won and lost how much, and the buttons for the next round](docs/screenshots/result.png) |
 
-1. Va sur **http://localhost:5173**
-2. Clique **« Démarrer une nouvelle partie »** → tu arrives sur `/admin` avec un
-   **code à 4 lettres** affiché en grand.
+| The challenge library | The podium, dark theme |
+| --- | --- |
+| ![The library of challenges in a side sheet, with a search field and families](docs/screenshots/library.png) | ![The end of a game in the dark theme: the podium and the trophies](docs/screenshots/podium-dark.png) |
 
-### Simuler des joueurs (plusieurs onglets / téléphones)
+## Install
 
-- **Plusieurs onglets** : ouvre `http://localhost:5173/play?code=XXXX` dans
-  plusieurs onglets (ou fenêtres privées), saisis un pseudo différent à chaque
-  fois, puis « Rejoindre ».
-- **Vrais téléphones** : le frontend écoute sur le réseau local (`--host`).
-  Récupère l'IP de ton PC (`http://192.168.x.x:5173`) — l'URL exacte est aussi
-  affichée sur l'écran admin sous le code. Le client vise automatiquement le
-  backend sur la même IP (port 3001), donc les téléphones doivent juste être sur
-  le même Wi-Fi. (Surchargeable via `VITE_BACKEND_URL` dans `frontend/.env`.)
-
-## Déroulé d'une partie
-
-1. **Lobby** : les joueurs rejoignent avec le code (impossible une fois la partie
-   démarrée). Chacun reçoit le *montant de départ* défini dans les réglages.
-2. **Réglages (hôte)** : montant de départ, mise min/max, montant de recave,
-   liste éditable des mini-jeux.
-3. **Manche** : l'hôte lance une manche en 3 modes —
-   - **Aléatoire** : un mini-jeu au hasard,
-   - **Rejouer** : même jeu, acteurs différents,
-   - **Custom** : question libre + nombre d'acteurs.
-4. Les **acteurs** sont tirés au sort (priorité aux joueurs à 0, recave auto).
-   Ils jouent pour le spectacle et ne parient pas.
-5. Les **non-acteurs** misent (montant + joueur). La résolution se déclenche
-   quand **tous** ont parié. Les **cotes sont cachées** pendant les paris et
-   révélées seulement à la fin (anti-biais).
-6. L'hôte **désigne le vainqueur**. Les mises perdantes forment un **pot**
-   redistribué aux gagnants **au prorata** de leur mise.
-7. À **0**, le joueur **boit un shot** 🍺 et ne peut plus parier — mais reste
-   dans la partie et peut être tiré comme acteur (avec recave automatique).
-
-## Architecture
-
-```
-paris-villa/
-  package.json             scripts monorepo (concurrently : dev = backend + frontend)
-  shared/
-    types.ts               types partagés (GameState, events Socket.io)
-  backend/                 Node + Socket.io en TypeScript (exécuté via tsx)
-    package.json           scripts: dev (tsx watch), start, check (tsc --noEmit)
-    tsconfig.json
-    src/
-      index.ts             serveur HTTP + Socket.io (port 3001, CORS ouvert)
-      socket.ts            handlers Socket.io typés (events host:* / player:*)
-      gameStore.ts         état en mémoire + machine à états (partie/manche)
-      gameLogic.ts         logique PURE : tirage acteurs, cotes, répartition pot
-      miniGames.ts         seed des mini-jeux + réglages par défaut
-  frontend/                SvelteKit (TypeScript), design system marathon
-    tsconfig.json          alias $shared -> ../shared
-    src/
-      lib/
-        clientSocket.ts    connexion socket.io-client typée vers le backend
-        stores/game.ts     stores Svelte temps réel + actions
-        components/        Card, Pill, Avatar, Toasts (lang="ts")
-      routes/
-        +page.svelte       accueil (créer / rejoindre)
-        admin/+page.svelte écran admin PC
-        play/+page.svelte  écran joueur mobile
-```
-
-## Typecheck
+All you need is Docker. The image is prebuilt for `linux/amd64` and `linux/arm64`.
 
 ```bash
-npm --prefix backend run check    # tsc --noEmit
-npm --prefix frontend run check   # svelte-check
+docker run -d --name paris-villa -p 3000:3000 -v paris-villa-data:/data ghcr.io/nathan71370/paris-villa:latest
 ```
 
-## QR code
-
-L'écran admin affiche un **QR code** qui encode l'URL de connexion complète
-(`https://<domaine>/play?code=XXXX`). Les joueurs le scannent et arrivent
-directement sur la saisie du pseudo — pas besoin de taper le code.
-
-## Déploiement (conteneur + tunnel cloudflared)
-
-En production, **une seule image** : le backend Node + Socket.io sert aussi le
-**frontend buildé en SPA statique**, sur le **même port** (le client se connecte
-en *same-origin*, donc Socket.io passe par le même domaine). C'est ce qui rend le
-tout compatible avec un unique tunnel cloudflared.
+Then open http://localhost:3000 on the screen of the party, and let the phones join through the address shown there. With Docker Compose, grab [`compose.yaml`](compose.yaml) and run:
 
 ```bash
-# Build + run (port hôte configurable ; 3000 par défaut)
-PORT=3000 docker compose up -d --build
-# -> http://localhost:3000
+docker compose up -d
 ```
 
-### Brancher bet.limperiam.com via cloudflared
+Behind Traefik, [`compose.traefik.yaml`](compose.traefik.yaml) does the same without publishing a port. To build the image from source instead of pulling it, add [`compose.build.yaml`](compose.build.yaml).
 
-Comme pour marathon, on n'ouvre aucun port : un tunnel Cloudflare expose le
-service.
+> [!NOTE]
+> Phones must be able to reach the address of the host screen. At home, the local network is enough (`http://192.168.x.x:3000`). For a party elsewhere, serve it under a public host name over https. There is no account: whoever opens a game is its host, and whoever has the code can join it.
 
-1. Dans **Cloudflare Zero Trust → Networks → Tunnels**, crée (ou réutilise) un
-   tunnel et ajoute un *public hostname* : `bet.limperiam.com` →
-   service `http://paris-villa:3000` (si cloudflared tourne dans le même
-   `docker compose`) ou `http://localhost:3000` (si cloudflared tourne sur l'hôte).
-2. Récupère le **token du tunnel**, décommente le service `cloudflared` dans
-   [`docker-compose.yml`](docker-compose.yml) et lance :
-   ```bash
-   CLOUDFLARED_TOKEN=eyJ... PORT=3000 docker compose up -d --build
-   ```
-   (Ou garde ta config cloudflared existante côté hôte et fais-la pointer vers
-   le port publié.)
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `PORT` | port the server listens on | `3000` |
+| `DATA_DIR` | where games in progress are saved (one JSON file); unset, they live in memory only | `/data` |
 
-Cloudflare gère les WebSockets nativement, donc le temps réel passe sans réglage
-supplémentaire. À noter : l'état étant **en mémoire**, redémarrer le conteneur
-réinitialise les parties (c'est voulu pour une soirée).
+A game nobody has touched for 48 hours is forgotten.
+
+## How a round goes
+
+1. The host starts a round: a challenge and the players who go on stage, drawn at random (those who have been on stage the least come first) or chosen by hand.
+2. Everyone else bets on their phone, or passes. Bets close when everyone is done, when the timer runs out, or when the host says so.
+3. The odds show. The challenge is played for real, in the room.
+4. The host taps the winner. Chips move, the ranking updates, and the next round is one tap away.
+
+Chips, stakes, reward, jokers, timer and forfeits are all in the host's settings.
+
+## Development
+
+Node 26. One container in production: a small Node server with [Socket.IO](https://socket.io), which also serves the [Svelte](https://svelte.dev) + Vite web app. The interface is built on [Inkrr](https://github.com/nathan71370/inkrr).
+
+```bash
+npm install
+npm run dev     # web app on http://localhost:5173, game server on port 3001
+npm test        # the game rules
+npm run check   # types, server and client
+```
+
+The rules live in `shared/`: the same state machine runs on the server for online games and in the browser for the one-device mode. Challenges and forfeits are in `shared/challenges.ts`, texts in `client/src/lib/i18n.svelte.ts`. Add `?midnight=20` to a page's address to see the midnight party 20 seconds later. Contributions are welcome, new challenges included.
+
+## Support
+
+Paris Villa is free and stays that way. If it is useful to you, you can buy me a coffee.
+
+<a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
+
+## License
+
+[MIT](LICENSE), nathan71370 and Paris Villa contributors.

@@ -1,53 +1,83 @@
-// Types PARTAGES entre le backend (Node + Socket.io) et le frontend (SvelteKit).
-//
-// Ce fichier est la "source de verite" du contrat client/serveur : la forme de
-// l'etat diffuse (`GameState`) et la signature de chaque event Socket.io. Si le
-// backend change un champ, le front ne compile plus tant qu'il n'est pas aligne.
+// The contract between the server (Node + Socket.io) and the client (Svelte).
+// The same state machine (store.ts) also runs in the browser for the one-device mode,
+// so everything here is plain JSON.
 
-// --- Reglages & mini-jeux -------------------------------------------------
+export type Lang = 'fr' | 'en';
+
+/** A message the client translates: the server never sends sentences. */
+export interface Msg {
+  code: string;
+  params?: Record<string, string | number>;
+}
+
+// --- Settings and challenges ----------------------------------------------
+
+export type Category = 'physical' | 'skill' | 'brain' | 'party' | 'custom';
+export const CATEGORIES: Category[] = ['physical', 'skill', 'brain', 'party'];
+
+/**
+ * How a challenge is bet on:
+ * - versus: several players compete, bet on who wins;
+ * - solo: one player tries something, bet on success or failure;
+ * - teams: two teams, bet on the winning team.
+ */
+export type ChallengeKind = 'versus' | 'solo' | 'teams';
+
+export interface Challenge {
+  id: string;
+  emoji: string;
+  kind: ChallengeKind;
+  /** Players on stage: 1 for solo, an even number for teams. */
+  players: number;
+  category: Category;
+  /** French text, or the host's own text for a custom challenge. */
+  label: string;
+  labelEn?: string;
+}
 
 export interface Settings {
-  /** Montant de depart credite a chaque joueur qui rejoint. */
+  /** Chips given to each player who joins. */
   startingAmount: number;
-  /** Mise minimum autorisee. */
   minBet: number;
-  /** Mise maximum autorisee. */
   maxBet: number;
-  /** Montant re-credite a un joueur a 0 qui devient acteur (recave auto). */
+  /** Chips given back to a broke player who goes on stage. */
   rebuyAmount: number;
-  /** Duree (s) du timer de paris. 0 = pas de timer (attente manuelle). */
+  /** Seconds to bet. 0 = no timer. */
   bettingTimerSec: number;
-  /** Recompense versee a l'ACTEUR qui remporte la manche (motivation). */
+  /** Chips paid by the house to the player (or shared by the team) who wins on stage. */
   actorReward: number;
+  /** A winning bet earns at least this share of its stake, paid by the house. 0 = off. */
+  houseBonusPct: number;
+  /** "x2" jokers each player gets for the whole game. 0 = off. */
+  jokers: number;
+  /** Forfeits for broke players may involve a drink. */
+  drinks: boolean;
+  /** Show the countdown to midnight, then the fireworks and the gift. */
+  countdown: boolean;
+  /** Categories the random draw picks from (custom challenges are always in). */
+  categories: Category[];
 }
 
-/** "jeu" = defi physique/manuel ; "question" = quiz/defi a base de question. */
-export type MiniGameCategory = "jeu" | "question";
+// --- Round ----------------------------------------------------------------
 
-export interface MiniGame {
+export type RoundMode = 'random' | 'replay' | 'pick' | 'custom';
+export type RoundStatus = 'betting' | 'revealed' | 'resolved';
+export type PlayerStateName = 'waiting' | 'actor' | 'must_bet' | 'has_bet' | 'broke';
+
+/** What a bet is placed on. id: a player id (versus), 'A' | 'B' (teams), 'yes' | 'no' (solo). */
+export interface Outcome {
   id: string;
-  label: string;
-  /** Nombre d'acteurs necessaires (ex : bras de fer = 2). */
-  players: number;
-  emoji: string;
-  category: MiniGameCategory;
+  playerIds: string[];
 }
-
-// --- Manche ---------------------------------------------------------------
-
-export type RoundMode = "random" | "replay" | "custom";
-export type RoundStatus = "betting" | "revealed" | "resolved";
-
-/** Etat affichable d'un joueur dans le contexte de la manche. */
-export type PlayerStateName = "waiting" | "actor" | "must_bet" | "has_bet" | "broke";
 
 export interface Bet {
   playerId: string;
-  targetId: string;
+  outcomeId: string;
   amount: number;
+  joker: boolean;
 }
 
-// --- Vues serialisees envoyees au client ----------------------------------
+// --- Views sent to the client ---------------------------------------------
 
 export interface PlayerView {
   id: string;
@@ -55,6 +85,11 @@ export interface PlayerView {
   balance: number;
   connected: boolean;
   state: PlayerStateName;
+  /** Winning bets in a row. */
+  streak: number;
+  jokers: number;
+  /** Index of the forfeit drawn when the player went broke, null otherwise. */
+  forfeit: number | null;
 }
 
 export interface BetStatus {
@@ -62,7 +97,6 @@ export interface BetStatus {
   name: string;
   hasBet: boolean;
   skipped: boolean;
-  /** A agi (a parie OU passe son tour) -> "pret". */
   done: boolean;
 }
 
@@ -70,116 +104,141 @@ export interface RoundView {
   id: string;
   number: number;
   mode: RoundMode;
+  kind: ChallengeKind;
   label: string;
+  labelEn?: string;
   emoji: string;
-  requiredCount: number;
   status: RoundStatus;
   actorIds: string[];
+  outcomes: Outcome[];
   bettorsTotal: number;
-  /** Nombre de parieurs ayant agi (parie ou passe). */
   bettorsPlaced: number;
   betStatus: BetStatus[];
-  /** Horodatage (epoch ms) de fermeture auto des paris, ou null si pas de timer. */
+  /** When betting closes on its own (epoch ms, server clock), or null. */
   bettingEndsAt: number | null;
-  /** Cotes par acteur — `null` tant que la manche est en `betting` (anti-biais). */
+  /** Odds per outcome: hidden (null) while bets are open, so nobody follows the crowd. */
   odds: Record<string, number | null> | null;
-  totalByActor: Record<string, number> | null;
-  /** Total MISE (toutes les mises) — sert au calcul/affichage des cotes. */
+  totalByOutcome: Record<string, number> | null;
   totalPot: number | null;
-  /** Pot REDISTRIBUE (mises perdantes) — non nul seulement une fois resolu. */
+  /** Chips moved from losing to winning bets, once resolved. */
   pot: number | null;
-  /** Recompense touchee par l'acteur gagnant — non nul seulement une fois resolu. */
   reward: number | null;
+  /** Nobody had bet on the winner: stakes were given back. */
+  refunded: boolean;
   winnerId: string | null;
+  /** Balance change of each player once resolved (bets and reward). */
+  deltas: Record<string, number> | null;
+}
+
+export interface OutcomeRef {
+  id: string;
+  names: string[];
 }
 
 export interface HistoryBet {
   player: string;
-  target: string;
+  target: OutcomeRef;
   amount: number;
+  joker: boolean;
   delta: number;
 }
 
 export interface HistoryEntry {
   number: number;
-  mode: RoundMode;
+  kind: ChallengeKind;
   label: string;
+  labelEn?: string;
   emoji: string;
   actors: string[];
-  winner: string;
+  winner: OutcomeRef;
   pot: number;
-  /** Recompense versee a l'acteur gagnant. */
   reward: number;
+  refunded: boolean;
   bets: HistoryBet[];
 }
 
-/** Vue personnelle du joueur destinataire (son solde + son propre pari). */
-export interface YouView {
-  id: string;
-  name: string;
-  balance: number;
-  state: PlayerStateName;
-  bet: { targetId: string; amount: number } | null;
-  /** A passe son tour sur la manche en cours. */
+export interface YouView extends PlayerView {
+  bet: { outcomeId: string; amount: number; joker: boolean } | null;
   skipped: boolean;
+}
+
+export type AwardId = 'oracle' | 'highRoller' | 'star' | 'jackpot' | 'onFire' | 'broke';
+
+export interface Award {
+  id: AwardId;
+  player: string;
+  value: number;
 }
 
 export interface GameState {
   code: string;
-  status: "lobby" | "running" | "ended";
+  status: 'lobby' | 'running' | 'ended';
   settings: Settings;
-  miniGames: MiniGame[];
+  challenges: Challenge[];
   players: PlayerView[];
   round: RoundView | null;
   history: HistoryEntry[];
+  /** Set once the game has ended. */
+  awards: Award[] | null;
+  /** The midnight gift was already handed out. */
+  giftGiven: boolean;
   isHost: boolean;
-  /** `null` pour la vue hote (PC). */
+  /** null on the host screen. */
   you: YouView | null;
+  /** Server clock when this state was built, to line up the betting timer on phones. */
+  now: number;
 }
 
-// --- Payloads & maps d'events Socket.io -----------------------------------
+// --- Socket.io events -----------------------------------------------------
 
 export interface StartRoundOpts {
   mode: RoundMode;
+  /** mode 'pick': the challenge chosen in the library. */
+  challengeId?: string;
+  /** mode 'custom': the host's own question. */
   question?: string;
+  kind?: ChallengeKind;
   count?: number;
-  /** Mode custom : acteurs choisis explicitement (sinon tirage au sort). */
+  /** mode 'pick' or 'custom': players chosen by hand instead of drawn. */
   actorIds?: string[];
 }
 
-export interface ToastPayload {
-  type: "error" | "rebuy" | "allin" | "info";
-  message: string;
+export interface ToastPayload extends Msg {
+  type: 'error' | 'good' | 'info';
 }
 
-/** Events emis par le SERVEUR vers le client. */
 export interface ServerToClientEvents {
-  "state:update": (state: GameState) => void;
-  created: (p: { code: string }) => void;
+  'state:update': (state: GameState) => void;
   joined: (p: { code: string; playerId: string; name: string }) => void;
   toast: (t: ToastPayload) => void;
-  error: (e: { message: string }) => void;
+  /** The game is gone, or this player was removed from it. */
+  gone: (m: Msg) => void;
 }
 
-/** Events emis par le CLIENT vers le serveur. */
+type Ack<T> = (res: T | { error: Msg }) => void;
+
 export interface ClientToServerEvents {
-  "host:create": () => void;
-  "host:reclaim": (p: { code: string }) => void;
-  "host:updateSettings": (p: { code: string; settings: Partial<Settings> }) => void;
-  "host:setMiniGames": (p: { code: string; miniGames: MiniGame[] }) => void;
-  "host:startRound": (p: { code: string } & StartRoundOpts) => void;
-  "host:forceReveal": (p: { code: string }) => void;
-  "host:pickWinner": (p: { code: string; winnerId: string }) => void;
-  "host:kickPlayer": (p: { code: string; playerId: string }) => void;
-  "player:join": (p: { code: string; name: string }) => void;
-  "player:rejoin": (p: { code: string; playerId: string }) => void;
-  "player:placeBet": (p: { code: string; amount: number; targetId: string }) => void;
-  "player:skip": (p: { code: string }) => void;
+  'host:create': (ack: Ack<{ code: string; hostKey: string }>) => void;
+  'host:reclaim': (p: { code: string; hostKey: string }, ack: Ack<{ ok: true }>) => void;
+  'host:updateSettings': (p: { settings: Partial<Settings> }) => void;
+  'host:setChallenges': (p: { challenges: Challenge[] }) => void;
+  'host:startRound': (p: StartRoundOpts) => void;
+  'host:cancelRound': () => void;
+  'host:forceReveal': () => void;
+  'host:pickWinner': (p: { outcomeId: string }) => void;
+  'host:kickPlayer': (p: { playerId: string }) => void;
+  'host:rebuyPlayer': (p: { playerId: string }) => void;
+  'host:endGame': () => void;
+  'host:restart': () => void;
+  'host:gift': () => void;
+  'player:join': (p: { code: string; name: string }, ack: Ack<{ code: string; playerId: string; name: string }>) => void;
+  'player:rejoin': (p: { code: string; playerId: string }, ack: Ack<{ ok: true }>) => void;
+  'player:placeBet': (p: { amount: number; outcomeId: string; joker?: boolean }) => void;
+  'player:skip': () => void;
 }
 
-/** Donnees attachees a chaque socket cote serveur (socket.data). */
 export interface SocketData {
-  role?: "host" | "player";
+  role?: 'host' | 'player';
   code?: string;
   playerId?: string;
 }

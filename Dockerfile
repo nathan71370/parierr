@@ -1,33 +1,45 @@
 # syntax=docker/dockerfile:1
-#
-# Image unique Paris Villa : le backend Node + Socket.io sert AUSSI le frontend
-# (SPA statique) sur le meme port -> une seule origine, ideal derriere un tunnel.
+# One image: the Node server runs Socket.io and serves the built web app on the same port.
 
-# ---- Etape 1 : build du frontend en SPA statique ----
-FROM node:22-alpine AS frontend-build
+FROM node:26-bookworm-slim AS base
 WORKDIR /app
-# Cache des deps : on copie d'abord les manifestes.
-COPY frontend/package.json frontend/package-lock.json ./frontend/
-RUN cd frontend && npm ci
-# Le frontend importe les types partages via l'alias $shared -> ../shared.
-COPY shared ./shared
-COPY frontend ./frontend
-RUN cd frontend && npm run build   # -> frontend/build (index.html + _app)
 
-# ---- Etape 2 : runtime (backend + service du SPA) ----
-FROM node:22-alpine AS runtime
-WORKDIR /app
-ENV NODE_ENV=production
-# Deps backend (tsx est en dependencies -> installe meme en prod).
-COPY backend/package.json backend/package-lock.json ./backend/
-RUN cd backend && npm ci
-# Code backend + types partages (importes via ../../shared).
-COPY shared ./shared
-COPY backend ./backend
-# SPA builde -> servi par sirv depuis STATIC_DIR.
-COPY --from=frontend-build /app/frontend/build ./public
+# ---- build the web app ----
+FROM base AS builder
+COPY package.json package-lock.json ./
+COPY client/package.json client/
+COPY server/package.json server/
+RUN npm ci
+COPY . .
+RUN npm run build
 
-ENV BACKEND_PORT=3000
-ENV STATIC_DIR=/app/public
+# ---- production dependencies only ----
+FROM base AS prod-deps
+COPY package.json package-lock.json ./
+COPY client/package.json client/
+COPY server/package.json server/
+RUN npm ci --omit=dev --workspace server
+
+# ---- runner ----
+FROM base AS runner
+ENV NODE_ENV=production \
+    PORT=3000 \
+    DATA_DIR=/data \
+    STATIC_DIR=/app/client/dist
+RUN groupadd -r app && useradd -r -g app app \
+    && mkdir -p /data && chown -R app:app /data
+
+COPY --from=prod-deps --chown=app:app /app/node_modules ./node_modules
+COPY --chown=app:app shared ./shared
+COPY --chown=app:app server ./server
+COPY --from=builder --chown=app:app /app/client/dist ./client/dist
+
+USER app
 EXPOSE 3000
-CMD ["npm", "--prefix", "backend", "run", "start"]
+VOLUME ["/data"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=2s --retries=3 \
+    CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+# Node runs the TypeScript sources directly (type stripping): no build step for the server.
+CMD ["node", "server/src/index.ts"]

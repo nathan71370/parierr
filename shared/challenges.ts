@@ -1,0 +1,121 @@
+// The challenge library seeded into every new game, the forfeits and the default settings.
+// A challenge needs little preparation and has a winner nobody can argue about.
+import type { Category, Challenge, ChallengeKind, Settings } from './types.ts';
+
+const c = (
+  id: string,
+  emoji: string,
+  category: Category,
+  kind: ChallengeKind,
+  players: number,
+  label: string,
+  labelEn: string,
+): Challenge => ({ id, emoji, category, kind, players, label, labelEn });
+
+export const DEFAULT_CHALLENGES: Challenge[] = [
+  // --- Physical ---
+  c('arm-wrestling', '💪', 'physical', 'versus', 2, 'Bras de fer', 'Arm wrestling'),
+  c('thumb-war', '👍', 'physical', 'versus', 2, 'Bataille de pouces', 'Thumb war'),
+  c('sprint', '🏃', 'physical', 'versus', 3, 'Sprint : aller-retour jusqu’au bout du jardin', 'Sprint: to the end of the garden and back'),
+  c('wall-sit', '🪑', 'physical', 'versus', 3, 'La chaise contre le mur, le dernier debout gagne', 'Wall sit, last one holding wins'),
+  c('plank', '🧘', 'physical', 'versus', 3, 'Gainage : le dernier à tenir gagne', 'Plank: last one holding wins'),
+  c('one-leg', '🦩', 'physical', 'versus', 4, 'En équilibre sur un pied, yeux fermés', 'Standing on one leg, eyes closed'),
+  c('push-ups', '🤸', 'physical', 'versus', 2, 'Le plus de pompes en 30 secondes', 'Most push-ups in 30 seconds'),
+  c('squats', '🦵', 'physical', 'versus', 3, 'Le plus de squats en 30 secondes', 'Most squats in 30 seconds'),
+  c('high-jump', '🦘', 'physical', 'versus', 3, 'Toucher le plus haut sur le mur en sautant', 'Highest touch on the wall with a jump'),
+  c('breath', '🫁', 'physical', 'versus', 3, 'Tenir une note le plus longtemps sans reprendre son souffle', 'Hold a note the longest in one breath'),
+  c('limbo', '🤸‍♀️', 'physical', 'versus', 4, 'Limbo sous un manche à balai', 'Limbo under a broomstick'),
+  c('tug-of-war', '🪢', 'physical', 'teams', 4, 'Tir à la corde (ou à la serviette)', 'Tug of war (a towel will do)'),
+  c('wheelbarrow', '🛒', 'physical', 'teams', 4, 'Course de brouettes humaines', 'Human wheelbarrow race'),
+  c('piggyback', '🐴', 'physical', 'teams', 4, 'Course à dos de pote', 'Piggyback race'),
+  c('solo-plank', '⏱️', 'physical', 'solo', 1, 'Tenir 1 min 30 en gainage', 'Hold a plank for 1 min 30'),
+  c('solo-pushups', '🔥', 'physical', 'solo', 1, 'Faire 20 pompes d’affilée', 'Do 20 push-ups in a row'),
+  c('solo-toes', '🙆', 'physical', 'solo', 1, 'Toucher ses orteils jambes tendues pendant 10 secondes', 'Touch your toes with straight legs for 10 seconds'),
+
+  // --- Skill ---
+  c('rps', '✊', 'skill', 'versus', 2, 'Pierre-feuille-ciseaux, en 3 manches gagnantes', 'Rock paper scissors, first to 3'),
+  c('cork-toss', '🍾', 'skill', 'versus', 3, 'Lancer un bouchon dans un verre, le premier qui réussit', 'Toss a cork into a glass, first to make it'),
+  c('coin-stack', '🪙', 'skill', 'versus', 3, 'Empiler le plus de pièces en 30 secondes', 'Stack the most coins in 30 seconds'),
+  c('card-throw', '🃏', 'skill', 'versus', 3, 'Lancer une carte le plus loin possible', 'Throw a playing card the farthest'),
+  c('paper-plane', '✈️', 'skill', 'versus', 4, 'L’avion en papier qui vole le plus loin', 'Paper plane that flies the farthest'),
+  c('bottle-flip', '🍶', 'skill', 'versus', 3, 'Bottle flip : le premier qui la pose debout', 'Bottle flip: first to land it'),
+  c('keepy-uppy', '⚽', 'skill', 'versus', 2, 'Le plus de jongles (ballon, ou rouleau de papier toilette)', 'Most keepy-uppies (a ball, or a toilet roll)'),
+  c('staring', '👁️', 'skill', 'versus', 2, 'Le premier qui cligne des yeux a perdu', 'Staring contest: first to blink loses'),
+  c('no-laugh', '😐', 'skill', 'versus', 2, 'Face à face : le premier qui rit a perdu', 'Face to face: first to laugh loses'),
+  c('red-object', '🔴', 'skill', 'versus', 4, 'Le premier à rapporter un objet rouge', 'First to bring back something red'),
+  c('sock-basket', '🧦', 'skill', 'versus', 3, 'Paniers de chaussettes dans une casserole, 5 lancers chacun', 'Sock baskets into a pan, 5 throws each'),
+  c('spoon-nose', '🥄', 'skill', 'versus', 3, 'Garder une cuillère sur le nez le plus longtemps', 'Keep a spoon on your nose the longest'),
+  c('balloon', '🎈', 'skill', 'versus', 2, 'Garder un ballon en l’air sans les mains le plus longtemps', 'Keep a balloon up without hands the longest'),
+  c('cup-pong', '🏓', 'skill', 'teams', 4, 'Balle dans les gobelets : la première équipe à 3', 'Ball into cups: first team to 3'),
+  c('blind-guide', '🙈', 'skill', 'teams', 4, 'Un guide, un aveugle : le premier binôme à rapporter l’objet', 'One guide, one blindfolded: first pair to bring the object back'),
+  c('solo-cork', '🎯', 'skill', 'solo', 1, 'Un bouchon dans un verre en 3 essais', 'A cork into a glass within 3 tries'),
+  c('solo-flip', '🍶', 'skill', 'solo', 1, 'Réussir un bottle flip en 5 essais', 'Land a bottle flip within 5 tries'),
+  c('solo-coin', '🪙', 'skill', 'solo', 1, 'Deviner pile ou face 3 fois de suite', 'Call heads or tails right 3 times in a row'),
+  c('solo-book', '📚', 'skill', 'solo', 1, 'Traverser la pièce avec un livre sur la tête', 'Cross the room with a book on your head'),
+  c('solo-dice', '🎲', 'skill', 'solo', 1, 'Faire un 6 en 3 lancers de dé', 'Roll a 6 within 3 throws'),
+
+  // --- Brain ---
+  c('countries', '🌍', 'brain', 'versus', 2, 'Citer le plus de pays en 30 secondes', 'Name the most countries in 30 seconds'),
+  c('capitals', '🏛️', 'brain', 'versus', 2, 'Citer le plus de capitales en 30 secondes', 'Name the most capital cities in 30 seconds'),
+  c('car-brands', '🚗', 'brain', 'versus', 2, 'Citer le plus de marques de voiture en 30 secondes', 'Name the most car brands in 30 seconds'),
+  c('first-names', '📛', 'brain', 'versus', 2, 'Le plus de prénoms commençant par la même lettre en 20 secondes', 'Most first names starting with the same letter in 20 seconds'),
+  c('actor-films', '🎬', 'brain', 'versus', 2, 'Le premier à citer 5 films d’un même acteur', 'First to name 5 films with the same actor'),
+  c('closest-number', '🔢', 'brain', 'versus', 4, 'Estimer un nombre : le plus proche gagne', 'Guess a number: the closest wins'),
+  c('mental-math', '➗', 'brain', 'versus', 3, 'Le premier à donner le résultat d’un calcul', 'First to give the answer to a sum'),
+  c('anagram', '🔤', 'brain', 'versus', 3, 'Le premier à résoudre une anagramme', 'First to solve an anagram'),
+  c('lyrics', '🎤', 'brain', 'versus', 2, 'Terminer les paroles : le premier à 3 bonnes réponses', 'Finish the lyrics: first to 3 right answers'),
+  c('blind-test', '🎧', 'brain', 'versus', 3, 'Blind test : le premier à 3 titres trouvés', 'Name that tune: first to 3'),
+  c('alphabet-back', '🔡', 'brain', 'versus', 2, 'Réciter l’alphabet à l’envers le plus vite', 'Say the alphabet backwards the fastest'),
+  c('spelling', '✍️', 'brain', 'versus', 2, 'Épeler un mot compliqué : le premier qui se trompe a perdu', 'Spell hard words: first mistake loses'),
+  c('team-quiz', '🧠', 'brain', 'teams', 4, 'Quiz en équipe : la première à 3 bonnes réponses', 'Team quiz: first to 3 right answers'),
+  c('team-mime', '🎭', 'brain', 'teams', 4, 'Mimes : l’équipe qui en fait deviner le plus en 1 minute', 'Charades: most guessed in 1 minute'),
+  c('solo-pi', '🥧', 'brain', 'solo', 1, 'Donner 6 décimales de pi', 'Give 6 decimals of pi'),
+  c('solo-states', '🗺️', 'brain', 'solo', 1, 'Citer 15 pays d’Europe en 30 secondes', 'Name 15 European countries in 30 seconds'),
+  c('solo-months', '📅', 'brain', 'solo', 1, 'Réciter les mois à l’envers en moins de 10 secondes', 'Say the months backwards in under 10 seconds'),
+  c('solo-phone', '📱', 'brain', 'solo', 1, 'Donner de tête le numéro de téléphone d’un autre joueur', 'Give another player’s phone number from memory'),
+
+  // --- New Year's Eve ---
+  c('grapes', '🍇', 'party', 'versus', 3, 'Les 12 grains de raisin : le premier à tout avaler', 'The 12 grapes: first to finish them'),
+  c('write-year', '🖊️', 'party', 'versus', 3, 'Écrire la nouvelle année les yeux fermés, la plus lisible gagne', 'Write the new year with eyes closed, the neatest wins'),
+  c('party-blower', '🥳', 'party', 'versus', 3, 'Renverser des gobelets avec une langue de belle-mère, le premier à 3', 'Knock over cups with a party blower, first to 3'),
+  c('cork-distance', '🍾', 'party', 'versus', 3, 'Lancer un bouchon de champagne le plus loin (dehors)', 'Throw a champagne cork the farthest (outside)'),
+  c('resolutions', '📝', 'party', 'versus', 2, 'Le plus de bonnes résolutions en 20 secondes', 'Most New Year’s resolutions in 20 seconds'),
+  c('happy-new-year', '🌐', 'party', 'versus', 2, '« Bonne année » dans le plus de langues', '“Happy New Year” in the most languages'),
+  c('year-recap', '📰', 'party', 'versus', 3, 'Le plus d’événements de l’année écoulée en 30 secondes', 'Most events of the past year in 30 seconds'),
+  c('streamer-wrap', '🎊', 'party', 'teams', 4, 'Momifier son coéquipier en serpentins (ou papier toilette), la première équipe gagne', 'Wrap your teammate in streamers (or toilet roll), first team wins'),
+  c('kiss-countdown', '⏳', 'party', 'versus', 3, 'Compter 30 secondes dans sa tête : le plus proche gagne', 'Count 30 seconds in your head: the closest wins'),
+  c('toast-speech', '🥂', 'party', 'solo', 1, 'Porter un toast de 30 secondes sans dire « euh »', 'Give a 30-second toast without saying “um”'),
+  c('solo-count', '🕛', 'party', 'solo', 1, 'Compter 20 secondes dans sa tête, à 1 seconde près', 'Count 20 seconds in your head, within 1 second'),
+  c('solo-auld', '🎶', 'party', 'solo', 1, 'Chanter un refrain entier sans se tromper dans les paroles', 'Sing a whole chorus without a wrong word'),
+  c('solo-dates', '🎆', 'party', 'solo', 1, 'Donner la date d’anniversaire de 3 joueurs', 'Give the birthdays of 3 players'),
+];
+
+/** Drawn when a player goes broke. The client shows the text in its language. */
+export const FORFEITS: { fr: string; en: string; drink: boolean }[] = [
+  { fr: 'Bois un shot', en: 'Drink a shot', drink: true },
+  { fr: 'Finis ton verre', en: 'Finish your glass', drink: true },
+  { fr: 'Bois deux gorgées et choisis quelqu’un qui en boit deux aussi', en: 'Take two sips and pick someone who takes two as well', drink: true },
+  { fr: 'Fais 10 squats', en: 'Do 10 squats', drink: false },
+  { fr: 'Imite un autre joueur jusqu’à ce qu’on le reconnaisse', en: 'Impersonate another player until someone guesses who', drink: false },
+  { fr: 'Parle avec un accent jusqu’à la fin de la prochaine manche', en: 'Speak with an accent until the end of the next round', drink: false },
+  { fr: 'Fais un compliment sincère à chaque joueur', en: 'Give every player a sincere compliment', drink: false },
+  { fr: 'Chante le refrain choisi par le joueur à ta gauche', en: 'Sing the chorus picked by the player on your left', drink: false },
+  { fr: 'Sers à boire à tout le monde', en: 'Pour everyone a drink', drink: false },
+  { fr: 'Danse 20 secondes sans musique', en: 'Dance for 20 seconds without music', drink: false },
+  { fr: 'Annonce ta bonne résolution, debout sur une chaise', en: 'Announce your New Year’s resolution, standing on a chair', drink: false },
+  { fr: 'Laisse le groupe choisir ta photo de profil jusqu’à demain', en: 'Let the group choose your profile picture until tomorrow', drink: false },
+];
+
+export const DEFAULT_SETTINGS: Settings = {
+  startingAmount: 100,
+  minBet: 5,
+  maxBet: 50,
+  rebuyAmount: 100,
+  bettingTimerSec: 60,
+  actorReward: 50,
+  houseBonusPct: 20,
+  jokers: 2,
+  drinks: true,
+  countdown: false,
+  categories: ['physical', 'skill', 'brain', 'party'],
+};

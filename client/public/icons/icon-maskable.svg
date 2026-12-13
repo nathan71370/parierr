@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#000"/>
+  <g id="glyph" transform="translate(51.2 51.2) scale(0.8)">
+    <!-- A betting chip: a ring with eight notches. -->
+    <circle cx="246" cy="262" r="132" fill="none" stroke="#fff" stroke-width="44"/>
+    <g stroke="#000" stroke-width="30">
+      <path d="M246 108v52M246 364v52M92 262h52M348 262h52M137 153l37 37M318 334l37 37M137 371l37-37M318 190l37-37"/>
+    </g>
+    <circle cx="246" cy="262" r="50" fill="#fff"/>
+    <rect x="322" y="96" width="104" height="104" rx="24" fill="#f5b921" transform="rotate(12 374 148)"/>
+  </g>
+</svg>

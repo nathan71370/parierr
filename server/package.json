@@ -1,0 +1,19 @@
+{
+  "name": "paris-villa-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "sirv": "^3.0.2",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.0"
+  }
+}

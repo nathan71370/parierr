@@ -1,0 +1,19 @@
+# Paris Villa, the simple way: one container, the prebuilt image, port 3000.
+#
+#   docker compose up -d      then http://localhost:3000
+#
+# Phones join over the same address, so it has to be reachable by everyone at the party:
+# the local network is enough at home; behind a proxy with https, see compose.traefik.yaml.
+services:
+  paris-villa:
+    image: ghcr.io/nathan71370/paris-villa:latest
+    container_name: paris-villa
+    restart: unless-stopped
+    ports:
+      - "${PARIS_VILLA_PORT:-3000}:3000"
+    volumes:
+      # Games in progress, so a restart in the middle of a party loses nothing.
+      - paris-villa-data:/data
+
+volumes:
+  paris-villa-data:
