@@ -1,32 +1,32 @@
-# Paris Villa behind Traefik: no published port, Traefik routes the host name to the container.
+# Parierr behind Traefik: no published port, Traefik routes the host name to the container.
 #
-#   PARIS_VILLA_HOST=bets.example.com docker compose -f compose.traefik.yaml up -d
+#   PARIERR_HOST=bets.example.com docker compose -f compose.traefik.yaml up -d
 #
 # Settings (in a .env file next to it, or in the environment):
-#   PARIS_VILLA_HOST     required, the host name to serve
+#   PARIERR_HOST     required, the host name to serve
 #   TRAEFIK_NETWORK      Traefik's external Docker network (default: traefik)
 #   TRAEFIK_ENTRYPOINT   HTTPS entry point (default: websecure)
 services:
-  paris-villa:
-    image: ghcr.io/nathan71370/paris-villa:latest
-    container_name: paris-villa
+  parierr:
+    image: ghcr.io/nathan71370/parierr:latest
+    container_name: parierr
     restart: unless-stopped
     volumes:
-      - paris-villa-data:/data
+      - parierr-data:/data
     networks:
       - traefik
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
-      - "traefik.http.routers.paris-villa.rule=Host(`${PARIS_VILLA_HOST:?Set PARIS_VILLA_HOST, the host name of Paris Villa}`)"
-      - "traefik.http.routers.paris-villa.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
-      - "traefik.http.routers.paris-villa.tls=true"
+      - "traefik.http.routers.parierr.rule=Host(`${PARIERR_HOST:?Set PARIERR_HOST, the host name of Parierr}`)"
+      - "traefik.http.routers.parierr.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.parierr.tls=true"
       # If your Traefik gets its certificates from a resolver (Let's Encrypt…), uncomment and name it:
-      # - "traefik.http.routers.paris-villa.tls.certresolver=letsencrypt"
-      - "traefik.http.services.paris-villa.loadbalancer.server.port=3000"
+      # - "traefik.http.routers.parierr.tls.certresolver=letsencrypt"
+      - "traefik.http.services.parierr.loadbalancer.server.port=3000"
 
 volumes:
-  paris-villa-data:
+  parierr-data:
 
 networks:
   traefik:

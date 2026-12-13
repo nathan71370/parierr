@@ -28,7 +28,7 @@ function writeNow(): void {
     writeFileSync(`${FILE}.tmp`, JSON.stringify(exportGames()));
     renameSync(`${FILE}.tmp`, FILE);
   } catch (e) {
-    console.error('[paris-villa] could not save games:', (e as Error).message);
+    console.error('[parierr] could not save games:', (e as Error).message);
   }
 }
 

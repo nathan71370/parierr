@@ -9,7 +9,7 @@ import type { HostApi } from './host-api.ts';
 import { msg } from './i18n.svelte.ts';
 import { toast } from './toasts.svelte.ts';
 
-const KEY = 'paris-villa-local';
+const KEY = 'parierr-local';
 
 export const local = $state<{ game: GameState | null }>({ game: null });
 let game: Game | null = null;

@@ -12,8 +12,8 @@ type Sock = Socket<ServerToClientEvents, ClientToServerEvents>;
 interface HostIdentity { role: 'host'; code: string; hostKey: string }
 interface PlayerIdentity { role: 'player'; code: string; playerId: string; name: string }
 
-const HOST_KEY = 'paris-villa-host';
-const PLAYER_KEY = 'paris-villa-player';
+const HOST_KEY = 'parierr-host';
+const PLAYER_KEY = 'parierr-player';
 
 function load<T>(key: string): T | null {
   try {

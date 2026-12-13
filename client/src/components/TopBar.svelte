@@ -18,7 +18,7 @@
 </script>
 
 <header class="top">
-  <a class="wordmark" href="/" onclick={home}>Paris Villa</a>
+  <a class="wordmark" href="/" onclick={home}>Parierr</a>
   {@render children?.()}
   <div class="top-tools">
     {#if withSound}

@@ -2,5 +2,5 @@
 #
 #   docker compose -f compose.yaml -f compose.build.yaml up -d --build
 services:
-  paris-villa:
+  parierr:
     build: .

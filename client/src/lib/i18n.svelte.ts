@@ -4,8 +4,8 @@ import { createLang, createTheme, type Lang } from '@azrodorza/inkrr';
 import { FORFEITS } from '../../../shared/challenges.ts';
 import type { Msg, Outcome, OutcomeRef, PlayerView } from '../../../shared/types.ts';
 
-export const langStore = createLang('paris-villa');
-export const themeStore = createTheme('paris-villa');
+export const langStore = createLang('parierr');
+export const themeStore = createTheme('parierr');
 
 export const i18n = $state({ lang: langStore.get() as Lang });
 langStore.subscribe(() => {

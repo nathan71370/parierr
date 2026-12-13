@@ -1,6 +1,6 @@
 // Small sounds (made with Web Audio, no file to load) and vibrations at the key moments of a
 // round. Browsers only allow sound after a touch, so `unlockAudio` is called on the first one.
-const KEY = 'paris-villa-muted';
+const KEY = 'parierr-muted';
 
 const stored = (): boolean => {
   try {

@@ -1,4 +1,4 @@
-// Paris Villa server: Socket.io for the game, and in production the built web app on the
+// Parierr server: Socket.io for the game, and in production the built web app on the
 // same port (set STATIC_DIR), so one host name is enough.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import sirv from 'sirv';
@@ -36,7 +36,7 @@ function handler(req: IncomingMessage, res: ServerResponse): void {
     return;
   }
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('Paris Villa server. The web app runs on the Vite dev server.');
+  res.end('Parierr server. The web app runs on the Vite dev server.');
 }
 
 const httpServer = createServer(handler);
@@ -53,7 +53,7 @@ registerSocketHandlers(io);
 setInterval(dropOldGames, 3600 * 1000).unref();
 
 httpServer.listen(PORT, () => {
-  console.log(`[paris-villa] listening on :${PORT}${restored ? `, ${restored} game(s) restored` : ''}`);
+  console.log(`[parierr] listening on :${PORT}${restored ? `, ${restored} game(s) restored` : ''}`);
 });
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {

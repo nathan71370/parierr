@@ -1,6 +1,6 @@
 // A careful service worker: the network always comes first for pages, so a new version is
 // never hidden by an old copy. The cache only answers when the network does not.
-const CACHE = 'paris-villa-v1';
+const CACHE = 'parierr-v1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/offline.html'])).then(() => self.skipWaiting()));

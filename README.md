@@ -2,13 +2,13 @@
 
 <img src="client/public/icons/icon-192.png" width="96" alt="" />
 
-# Paris Villa
+# Parierr
 
 **Challenges on stage, chips on your phone.**
 
 A betting party game for a group of friends: a few of them take on a challenge, everyone else bets chips on the outcome from their phone.
 
-[![Docker image](https://github.com/nathan71370/paris-villa/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/paris-villa/actions/workflows/docker.yml)
+[![Docker image](https://github.com/nathan71370/parierr/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/parierr/actions/workflows/docker.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 
 <a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
@@ -45,7 +45,7 @@ A betting party game for a group of friends: a few of them take on a challenge, 
 All you need is Docker. The image is prebuilt for `linux/amd64` and `linux/arm64`.
 
 ```bash
-docker run -d --name paris-villa -p 3000:3000 -v paris-villa-data:/data ghcr.io/nathan71370/paris-villa:latest
+docker run -d --name parierr -p 3000:3000 -v parierr-data:/data ghcr.io/nathan71370/parierr:latest
 ```
 
 Then open http://localhost:3000 on the screen of the party, and let the phones join through the address shown there. With Docker Compose, grab [`compose.yaml`](compose.yaml) and run:
@@ -90,10 +90,10 @@ The rules live in `shared/`: the same state machine runs on the server for onlin
 
 ## Support
 
-Paris Villa is free and stays that way. If it is useful to you, you can buy me a coffee.
+Parierr is free and stays that way. If it is useful to you, you can buy me a coffee.
 
 <a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
 ## License
 
-[MIT](LICENSE), nathan71370 and Paris Villa contributors.
+[MIT](LICENSE), nathan71370 and Parierr contributors.
