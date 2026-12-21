@@ -28,7 +28,7 @@ A betting party game for a group of friends: a few of them take on a challenge, 
 - **Broke? A forfeit**: a player with no chips left draws a forfeit (with or without drinks, your call), then gets chips back from the host or by going on stage.
 - **Midnight**: on New Year's Eve the countdown is on every screen, the last ten seconds take the whole screen, then fireworks, and the house gives everyone chips.
 - **A real party**: latecomers can join at any time, a phone that fell asleep never blocks a round and comes back on its own, and a restart of the server does not lose the game.
-- **The podium**: end the game to get the ranking and the trophies (the oracle, the high roller, the star, the jackpot…), then start again with the same players.
+- **The podium**: end the game to get the ranking and the trophies (the oracle, the high roller, the star, the jackpot…), share it as a picture to the group chat, then start again with the same players.
 - **One-device mode**: no network at all, the phone is passed around and everyone bets in turn.
 - **In English or French**, light and dark, sounds and vibrations on phones, installable as an app.
 

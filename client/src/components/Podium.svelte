@@ -1,7 +1,10 @@
 <script lang="ts">
-  // The end of the game: the podium, the full ranking and the trophies.
+  // The end of the game: the podium, the full ranking and the trophies, and a picture of it all to share.
+  import { Share2 } from '@lucide/svelte';
   import type { GameState } from '../../../shared/types.ts';
   import { t } from '../lib/i18n.svelte.ts';
+  import { sharePodium } from '../lib/share-image.ts';
+  import { toast } from '../lib/toasts.svelte.ts';
   import Avatar from './Avatar.svelte';
   import Burst from './Burst.svelte';
   import Chips from './Chips.svelte';
@@ -12,6 +15,19 @@
   // Second, first, third: the winner stands in the middle.
   const steps = $derived([top[1], top[0], top[2]].map((p, i) => ({ p, place: [2, 1, 3][i] })).filter((x) => x.p));
   const icons: Record<string, string> = { oracle: '🔮', highRoller: '💸', star: '🌟', jackpot: '🎰', onFire: '🔥', broke: '🪙' };
+
+  let sharing = $state(false);
+  async function share(): Promise<void> {
+    if (sharing) return;
+    sharing = true;
+    try {
+      if ((await sharePodium(game)) === 'saved') toast('good', t('shareSaved'));
+    } catch {
+      toast('error', t('shareFailed'));
+    } finally {
+      sharing = false;
+    }
+  }
 </script>
 
 <section class="podium-page">
@@ -48,4 +64,9 @@
       {/each}
     </ul>
   {/if}
+
+  <div class="share-row">
+    <button class="btn btn-quiet btn-big" type="button" disabled={sharing} onclick={share}><Share2 size={18} /> {t('share')}</button>
+    <small class="muted">{t('shareSub')}</small>
+  </div>
 </section>
