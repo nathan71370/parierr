@@ -1,9 +1,12 @@
 <script lang="ts">
   // The host's settings in a side sheet: chips, party options, and the host's own challenges.
-  import { Trash2, X } from '@lucide/svelte';
+  import { ClipboardPaste, Copy, Trash2, X } from '@lucide/svelte';
+  import { keptToText, missingKept, parseKeptText } from '../../../shared/kept.ts';
   import { CATEGORIES, type Category, type Challenge, type ChallengeKind, type GameState, type Settings } from '../../../shared/types.ts';
   import type { HostApi } from '../lib/host-api.ts';
   import { label, t } from '../lib/i18n.svelte.ts';
+  import { forget, keep } from '../lib/kept.svelte.ts';
+  import { toast } from '../lib/toasts.svelte.ts';
 
   let { game, api, local = false, onClose }: { game: GameState; api: HostApi; local?: boolean; onClose: () => void } = $props();
 
@@ -39,9 +42,42 @@
     if (!text.trim()) return;
     const added: Challenge = { id: '', emoji: '🎯', kind, players: kind === 'solo' ? 1 : count, category: 'custom', label: text.trim() };
     api.setChallenges([...game.challenges, added]);
+    keep(added);
     text = '';
   }
-  const remove = (id: string): void => api.setChallenges(game.challenges.filter((c) => c.id !== id));
+  function remove(c: Challenge): void {
+    api.setChallenges(game.challenges.filter((x) => x.id !== c.id));
+    forget(c.label);
+  }
+
+  // The list as plain text, one challenge per line: to send to a friend, or to bring a list in.
+  let listOpen = $state(false);
+  let listText = $state('');
+  let listField = $state<HTMLTextAreaElement | null>(null);
+  const pasted = $derived(parseKeptText(listText));
+
+  async function copyList(): Promise<void> {
+    const all = keptToText(mine);
+    try {
+      await navigator.clipboard.writeText(all);
+      toast('good', t('set.copied', { n: mine.length }));
+    } catch {
+      // No clipboard here (old browser, plain http): show the text, selected, to copy by hand.
+      listText = all;
+      listOpen = true;
+      setTimeout(() => listField?.select());
+    }
+  }
+  function addList(event: SubmitEvent): void {
+    event.preventDefault();
+    if (!pasted.length) return;
+    const missing = missingKept(pasted, game.challenges);
+    if (missing.length) api.setChallenges([...game.challenges, ...missing]);
+    keep(...missing);
+    toast('good', t('set.pasted', { n: missing.length }));
+    listText = '';
+    listOpen = false;
+  }
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && onClose()} />
@@ -90,7 +126,7 @@
             <li>
               <span>{label(c)}</span>
               <span class="pill kind-pill">{t(`kind.${c.kind}`)}</span>
-              <button class="icon-btn" type="button" onclick={() => remove(c.id)} aria-label={t('set.remove')} title={t('set.remove')}><Trash2 size={16} /></button>
+              <button class="icon-btn" type="button" onclick={() => remove(c)} aria-label={t('set.remove')} title={t('set.remove')}><Trash2 size={16} /></button>
             </li>
           {/each}
         </ul>
@@ -109,6 +145,17 @@
           <button class="btn" type="submit" disabled={!text.trim()}>{t('add')}</button>
         </div>
       </form>
+      <div class="list-actions">
+        <button class="btn btn-quiet" type="button" disabled={!mine.length} onclick={copyList}><Copy size={16} /> {t('set.copyList')}</button>
+        <button class="btn btn-quiet" type="button" aria-expanded={listOpen} onclick={() => (listOpen = !listOpen)}><ClipboardPaste size={16} /> {t('set.pasteList')}</button>
+      </div>
+      {#if listOpen}
+        <form class="form" onsubmit={addList}>
+          <textarea class="field list-field" rows="6" bind:value={listText} bind:this={listField} placeholder={t('set.listPlaceholder')} aria-label={t('set.pasteList')}></textarea>
+          <p class="muted hint">{t('set.listHint')}</p>
+          <button class="btn" type="submit" disabled={!pasted.length}>{t('set.addList', { n: pasted.length })}</button>
+        </form>
+      {/if}
     </section>
   </div>
 </div>

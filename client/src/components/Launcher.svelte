@@ -5,6 +5,7 @@
   import type { HostApi } from '../lib/host-api.ts';
   import { cue } from '../lib/feedback.svelte.ts';
   import { t } from '../lib/i18n.svelte.ts';
+  import { keep } from '../lib/kept.svelte.ts';
   import Avatar from './Avatar.svelte';
   import LibrarySheet from './LibrarySheet.svelte';
 
@@ -44,6 +45,8 @@
     event.preventDefault();
     if (!canLaunch) return;
     start({ mode: 'custom', question, kind, ...(byHand ? { actorIds: chosen } : { count }) });
+    // Kept on this device: it will be in the library of the next game.
+    keep({ label: question, kind, players: byHand ? chosen.length : count });
     question = '';
     chosen = [];
     customOpen = false;
@@ -107,6 +110,7 @@
           <input class="field" type="number" min="2" max="12" step={kind === 'teams' ? 2 : 1} bind:value={count} />
         </label>
       {/if}
+      <p class="muted hint">{t('keptHint')}</p>
       <button class="btn" type="submit" disabled={!canLaunch}>{t('launch')}</button>
     </form>
   {/if}

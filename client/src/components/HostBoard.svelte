@@ -1,9 +1,12 @@
 <script lang="ts">
   // The host screen, shared by the online game and the one-device game.
   import { Flag, SlidersHorizontal } from '@lucide/svelte';
+  import { untrack } from 'svelte';
+  import { missingKept } from '../../../shared/kept.ts';
   import type { GameState } from '../../../shared/types.ts';
   import type { HostApi } from '../lib/host-api.ts';
   import { t } from '../lib/i18n.svelte.ts';
+  import { kept } from '../lib/kept.svelte.ts';
   import { navigate } from '../lib/router.svelte.ts';
   import HistoryList from './HistoryList.svelte';
   import JoinCard from './JoinCard.svelte';
@@ -26,6 +29,16 @@
   let settingsOpen = $state(false);
   const round = $derived(game.round);
   const live = $derived(!!round && round.status !== 'resolved');
+
+  // A game that opens (or starts over) gets the challenges this device kept from earlier games.
+  const lobby = $derived(game.status === 'lobby' ? game.code : null);
+  $effect(() => {
+    if (!lobby) return;
+    untrack(() => {
+      const missing = missingKept(kept.list, game.challenges);
+      if (missing.length) api.setChallenges([...game.challenges, ...missing]);
+    });
+  });
 
   function end(): void {
     if (confirm(t('endGameConfirm'))) api.endGame();

@@ -20,7 +20,7 @@ A betting party game for a group of friends: a few of them take on a challenge, 
 ## What it does
 
 - **One screen for the room, one phone each**: the host opens a game on a TV, a laptop or a phone; players scan the QR code or type the four-letter code. No account, nothing to install.
-- **68 challenges to start with**: physical, skill, brain, and a New Year's Eve pack (the twelve grapes, the toast without "um", counting to midnight in your head…). Draw one at random, pick one from the list, or write your own.
+- **68 challenges to start with**: physical, skill, brain, and a New Year's Eve pack (the twelve grapes, the toast without "um", counting to midnight in your head…). Draw one at random, pick one from the list, or write your own. The ones you write stay on the host's device and are back in the library of the next game; copy them as a plain list, or paste one in.
 - **Three ways to bet**: *versus* (who wins?), *pass or fail* (one player tries, will they make it?) and *teams* (two sides, which one wins?).
 - **Hidden odds**: nobody sees what the others bet until bets are closed, then the odds show on every screen.
 - **Losers pay winners**: losing stakes are shared between winning bets in proportion to their stake. A winning bet always earns a minimum, and the player who wins on stage gets a reward.
