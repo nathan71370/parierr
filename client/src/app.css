@@ -308,6 +308,21 @@
 .share-row { display: grid; gap: 8px; justify-items: center; margin-top: 20px; text-align: center; }
 .end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 24px 0 8px; }
 
+/* ---- the story of the game, under the podium ---- */
+.feed-page { display: grid; gap: 4px; width: min(620px, 100%); margin: 28px auto 0; }
+.feed-page .section-title { margin-bottom: 0; }
+.feed { display: grid; margin: 14px 0 0; padding: 0; list-style: none; }
+.feed-item { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 14px; padding-bottom: 22px; }
+.feed-item:last-child { padding-bottom: 0; }
+/* The thread between two steps. */
+.feed-item:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--line); }
+.feed-dot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 800 13px var(--display); font-variant-numeric: tabular-nums; }
+.feed-item[data-type='long'] .feed-dot { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.feed-body { display: grid; gap: 3px; min-width: 0; padding-top: 5px; }
+.feed-kind { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.feed-label { font: 800 18px/1.2 var(--display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.feed-body p { overflow-wrap: anywhere; }
+
 /* ---- confetti, midnight ---- */
 .burst { position: fixed; inset: 0; z-index: 45; width: 100%; height: 100%; pointer-events: none; }
 .midnight-chip { display: inline-flex; gap: 6px; }

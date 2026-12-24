@@ -196,6 +196,8 @@ export interface LongBetView {
   refunded: boolean;
   totalByOption: Record<string, number> | null;
   results: LongBetResult[] | null;
+  /** Number of the last round played when it was settled (0: before the first one), to tell the evening in order. */
+  settledAfter?: number;
   /** The viewer's own stake. */
   mine: { optionId: string; amount: number; delta: number | null } | null;
 }

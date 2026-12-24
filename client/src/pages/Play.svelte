@@ -6,6 +6,7 @@
   import BetForm from '../components/BetForm.svelte';
   import Burst from '../components/Burst.svelte';
   import Chips from '../components/Chips.svelte';
+  import GameFeed from '../components/GameFeed.svelte';
   import LongBetsPlayer from '../components/LongBetsPlayer.svelte';
   import Midnight from '../components/Midnight.svelte';
   import Podium from '../components/Podium.svelte';
@@ -112,6 +113,7 @@
     {:else if game.status === 'ended'}
       <Podium {game} youId={you.id} />
       <div class="end-actions"><button class="btn btn-quiet" type="button" onclick={() => { leaveGame(); navigate('/'); }}>{t('backHome')}</button></div>
+      <GameFeed {game} />
     {:else}
       <div class="me">
         <Avatar name={you.name} large dim={you.balance <= 0} />

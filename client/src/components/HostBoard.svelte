@@ -8,6 +8,7 @@
   import { t } from '../lib/i18n.svelte.ts';
   import { kept } from '../lib/kept.svelte.ts';
   import { navigate } from '../lib/router.svelte.ts';
+  import GameFeed from './GameFeed.svelte';
   import HistoryList from './HistoryList.svelte';
   import JoinCard from './JoinCard.svelte';
   import Launcher from './Launcher.svelte';
@@ -59,7 +60,7 @@
         <button class="btn btn-big" type="button" onclick={api.restart}>{t('playAgain')}</button>
         <button class="btn btn-quiet" type="button" onclick={() => { onLeave(); navigate('/'); }}>{t('backHome')}</button>
       </div>
-      <HistoryList history={game.history} />
+      <GameFeed {game} />
     {:else}
       <div class="board" data-status={game.status}>
         <div class="board-main">

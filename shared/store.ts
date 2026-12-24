@@ -91,6 +91,8 @@ interface LongBet {
   winnerId: string | null;
   refunded: boolean;
   results: LongBetResult[] | null;
+  /** Number of the last round played when it was settled. */
+  settledAfter?: number;
 }
 
 export interface Game {
@@ -799,6 +801,7 @@ export function resolveLongBet(game: Game, betId: string, optionId: string): Res
   bet.winnerId = optionId;
   bet.refunded = refunded;
   bet.results = results.sort((a, b) => b.delta - a.delta);
+  bet.settledAfter = game.history[0]?.number ?? 0;
 
   const settled = game.longBets.filter((b) => b.status === 'resolved');
   if (settled.length > MAX_SETTLED_LONG_BETS) game.longBets = game.longBets.filter((b) => b !== settled[0]);
@@ -949,6 +952,7 @@ export function serialize(game: Game, viewerPlayerId: string | null = null): Gam
       refunded: b.refunded,
       totalByOption: settled ? totalByOption : null,
       results: settled ? b.results : null,
+      ...(settled ? { settledAfter: b.settledAfter ?? 0 } : {}),
       mine: own
         ? { optionId: own.optionId, amount: own.amount, delta: settled ? b.results?.find((r) => r.player === me!.name)?.delta ?? 0 : null }
         : null,
