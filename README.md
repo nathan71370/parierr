@@ -25,6 +25,7 @@ A betting party game for a group of friends: a few of them take on a challenge, 
 - **Hidden odds**: nobody sees what the others bet until bets are closed, then the odds show on every screen.
 - **Losers pay winners**: losing stakes are shared between winning bets in proportion to their stake. A winning bet always earns a minimum, and the player who wins on stage gets a reward.
 - **Jokers**: each player holds a couple of ×2 jokers for the whole game, to double the gain of a bet they feel sure about.
+- **Bets of the night**: the host opens a question for the whole evening ("who falls asleep first?"), with yes or no, one of the players, or their own answers. Everyone stakes when they like between two challenges, and the host settles it later.
 - **Broke? A forfeit**: a player with no chips left draws a forfeit (with or without drinks, your call), then gets chips back from the host or by going on stage.
 - **Midnight**: on New Year's Eve the countdown is on every screen, the last ten seconds take the whole screen, then fireworks, and the house gives everyone chips.
 - **A real party**: latecomers can join at any time, a phone that fell asleep never blocks a round and comes back on its own, and a restart of the server does not lose the game.

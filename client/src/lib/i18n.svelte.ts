@@ -2,7 +2,7 @@
 // `t()` reads a rune, so any markup that calls it follows the language button.
 import { createLang, createTheme, type Lang } from '@azrodorza/inkrr';
 import { FORFEITS } from '../../../shared/challenges.ts';
-import type { Msg, Outcome, OutcomeRef, PlayerView } from '../../../shared/types.ts';
+import type { LongBetOption, LongBetView, Msg, Outcome, OutcomeRef, PlayerView } from '../../../shared/types.ts';
 
 export const langStore = createLang('parierr');
 export const themeStore = createTheme('parierr');
@@ -186,6 +186,46 @@ const fr = {
   happyNewYear: 'Bonne année {year} !',
   giftLine: 'La maison offre des jetons à tout le monde.',
   tapToClose: 'Touche l’écran pour continuer',
+  // bets of the night
+  'long.title': 'Paris de la soirée',
+  'long.intro': 'Une question au long cours : chacun mise quand il veut entre deux défis, et tu tranches plus tard.',
+  'long.open': 'Ouvrir un pari',
+  'long.question': 'La question',
+  'long.questionPlaceholder': 'Ex. : qui s’endort le premier ?',
+  'long.answers': 'Les réponses',
+  'long.kind.yesno': 'Oui ou non',
+  'long.kind.players': 'Un joueur',
+  'long.kind.custom': 'Mes réponses',
+  'long.kindHint.yesno': 'On mise sur oui ou sur non.',
+  'long.kindHint.players': 'On mise sur l’un des joueurs de la partie.',
+  'long.kindHint.custom': 'Une réponse par ligne, deux au minimum.',
+  'long.customPlaceholder': 'Avant minuit\nAprès minuit\nJamais',
+  'long.create': 'Ouvrir le pari',
+  'long.yes': 'Oui',
+  'long.no': 'Non',
+  'long.stakes': '{n} mises · {pot} jetons en jeu',
+  'long.stakeOne': '1 mise · {pot} jetons en jeu',
+  'long.noStakes': 'Personne n’a encore misé.',
+  'long.settle': 'Trancher',
+  'long.settleAsk': 'Quelle est la bonne réponse ?',
+  'long.cancel': 'Annuler ce pari',
+  'long.cancelConfirm': 'Annuler ce pari ? Les mises sont rendues.',
+  'long.back': 'Pas encore',
+  'long.stake': 'Miser',
+  'long.stakeWho': 'Qui mise ?',
+  'long.stakeAsk': 'Ta réponse',
+  'long.stakeHint': 'Une seule mise par pari, sans retour en arrière. Tes jetons sont mis de côté jusqu’au verdict.',
+  'long.mine': 'Ta mise : {n} sur {target}',
+  'long.waitingVerdict': 'En attente du verdict.',
+  'long.afterRound': 'Tu pourras miser dès que la manche est finie.',
+  'long.noChips': 'Il te faut plus de jetons pour miser ici : on garde de quoi jouer la prochaine manche.',
+  'long.answer': 'Réponse : {target}',
+  'long.won': 'Gagné : +{n} jetons',
+  'long.lost': 'Perdu : −{n} jetons',
+  'long.refundedYou': 'Mise rendue : personne n’avait la bonne réponse.',
+  'long.refunded': 'Personne n’avait la bonne réponse : les mises sont rendues.',
+  'long.settled': 'Paris tranchés',
+  'long.endHint': 'Les paris de la soirée encore ouverts seront remboursés.',
   // settings
   'set.money': 'Les jetons',
   'set.start': 'Jetons au départ',
@@ -251,6 +291,12 @@ const fr = {
   'err.badWinner': 'Ce résultat n’existe pas.',
   'err.notBroke': 'Ce joueur a encore des jetons.',
   'err.busy': 'Trop de parties en cours. Réessaie plus tard.',
+  'err.longTooMany': 'Trop de paris ouverts : tranches-en un d’abord.',
+  'err.longOptions': 'Il faut au moins deux réponses différentes.',
+  'err.longRoundLive': 'Une manche est en cours : mise dès qu’elle est finie.',
+  'err.longClosed': 'Ce pari est fermé.',
+  'err.longAlready': 'Tu as déjà misé sur ce pari.',
+  'err.longNoChips': 'Pas assez de jetons pour ce pari : garde de quoi jouer la prochaine manche.',
   'err.kicked': 'Tu as été retiré de la partie.',
   'err.noConnection': 'Pas de connexion au serveur.',
 };
@@ -429,6 +475,45 @@ const en: typeof fr = {
   happyNewYear: 'Happy New Year {year}!',
   giftLine: 'The house gives everyone chips.',
   tapToClose: 'Tap the screen to go on',
+  'long.title': 'Bets of the night',
+  'long.intro': 'A question for the whole evening: everyone stakes when they like between two challenges, and you settle it later.',
+  'long.open': 'Open a bet',
+  'long.question': 'The question',
+  'long.questionPlaceholder': 'E.g. who falls asleep first?',
+  'long.answers': 'The answers',
+  'long.kind.yesno': 'Yes or no',
+  'long.kind.players': 'A player',
+  'long.kind.custom': 'My answers',
+  'long.kindHint.yesno': 'Stake on yes or on no.',
+  'long.kindHint.players': 'Stake on one of the players of the game.',
+  'long.kindHint.custom': 'One answer per line, two at least.',
+  'long.customPlaceholder': 'Before midnight\nAfter midnight\nNever',
+  'long.create': 'Open the bet',
+  'long.yes': 'Yes',
+  'long.no': 'No',
+  'long.stakes': '{n} stakes · {pot} chips at play',
+  'long.stakeOne': '1 stake · {pot} chips at play',
+  'long.noStakes': 'Nobody has staked yet.',
+  'long.settle': 'Settle',
+  'long.settleAsk': 'What is the right answer?',
+  'long.cancel': 'Cancel this bet',
+  'long.cancelConfirm': 'Cancel this bet? Stakes are given back.',
+  'long.back': 'Not yet',
+  'long.stake': 'Stake',
+  'long.stakeWho': 'Who stakes?',
+  'long.stakeAsk': 'Your answer',
+  'long.stakeHint': 'One stake per bet, no going back. Your chips are set aside until it is settled.',
+  'long.mine': 'Your stake: {n} on {target}',
+  'long.waitingVerdict': 'Waiting for the verdict.',
+  'long.afterRound': 'You can stake as soon as the round is over.',
+  'long.noChips': 'You need more chips to stake here: enough is kept to play the next round.',
+  'long.answer': 'Answer: {target}',
+  'long.won': 'Won: +{n} chips',
+  'long.lost': 'Lost: −{n} chips',
+  'long.refundedYou': 'Stake given back: nobody had the right answer.',
+  'long.refunded': 'Nobody had the right answer: stakes are given back.',
+  'long.settled': 'Settled bets',
+  'long.endHint': 'Bets of the night still open will be given back.',
   'set.money': 'Chips',
   'set.start': 'Starting chips',
   'set.rebuy': 'Chips given back to a broke player',
@@ -492,6 +577,12 @@ const en: typeof fr = {
   'err.badWinner': 'This result does not exist.',
   'err.notBroke': 'This player still has chips.',
   'err.busy': 'Too many games running. Try again later.',
+  'err.longTooMany': 'Too many open bets: settle one first.',
+  'err.longOptions': 'At least two different answers are needed.',
+  'err.longRoundLive': 'A round is on: stake as soon as it is over.',
+  'err.longClosed': 'This bet is closed.',
+  'err.longAlready': 'You already staked on this bet.',
+  'err.longNoChips': 'Not enough chips for this bet: keep enough to play the next round.',
   'err.kicked': 'You were removed from the game.',
   'err.noConnection': 'No connection to the server.',
 };
@@ -535,4 +626,16 @@ export function winSentence(o: OutcomeRef): string {
   if (o.id === 'yes') return t('soloYes', { name: join(o.names) });
   if (o.id === 'no') return t('soloNo', { name: join(o.names) });
   return t(o.names.length > 1 ? 'winsTeam' : 'wins', { name: join(o.names) });
+}
+
+/** An answer of a bet of the night: yes and no follow the language, the rest is the host's text. */
+export function optionName(o: LongBetOption | undefined): string {
+  if (!o) return '?';
+  return o.id === 'yes' || o.id === 'no' ? t(`long.${o.id}`) : o.label;
+}
+
+/** "3 stakes · 60 chips at play". */
+export function stakesLine(b: LongBetView): string {
+  const n = b.stakerIds.length;
+  return n === 0 ? t('long.noStakes') : t(n === 1 ? 'long.stakeOne' : 'long.stakes', { n, pot: b.pot });
 }

@@ -11,7 +11,11 @@ import {
   type ChallengeKind,
   type GameState,
   type HistoryEntry,
+  type LongBetOption,
+  type LongBetResult,
+  type LongBetView,
   type Msg,
+  type OpenLongBetOpts,
   type Outcome,
   type OutcomeRef,
   type PlayerStateName,
@@ -26,6 +30,9 @@ import {
 
 export const MAX_PLAYERS = 40;
 const MAX_CHALLENGES = 300;
+/** Bets of the night open at the same time, and settled ones kept to show their result. */
+const MAX_OPEN_LONG_BETS = 8;
+const MAX_SETTLED_LONG_BETS = 30;
 
 interface Player {
   id: string;
@@ -68,6 +75,24 @@ interface Round extends RoundMeta {
   deltas: Record<string, number> | null;
 }
 
+interface LongStake {
+  playerId: string;
+  optionId: string;
+  amount: number;
+}
+
+/** A bet of the night. Stakes leave the balance when they are placed and wait here. */
+interface LongBet {
+  id: string;
+  question: string;
+  options: LongBetOption[];
+  status: 'open' | 'resolved';
+  stakes: LongStake[];
+  winnerId: string | null;
+  refunded: boolean;
+  results: LongBetResult[] | null;
+}
+
 export interface Game {
   code: string;
   /** Secret kept by the host's browser: whoever holds it drives the game. */
@@ -79,6 +104,7 @@ export interface Game {
   players: Player[];
   round: Round | null;
   history: HistoryEntry[];
+  longBets: LongBet[];
   lastActorIds: string[];
   lastRound: RoundMeta | null;
   /** Library challenges already played, so the random draw does not repeat itself. */
@@ -123,6 +149,7 @@ export function createGame(hostSocketId: string, hostKey = makeId('k'), today = 
     players: [],
     round: null,
     history: [],
+    longBets: [],
     lastActorIds: [],
     lastRound: null,
     playedIds: [],
@@ -158,6 +185,8 @@ export function importGames(list: unknown): number {
     g.hostSocketId = null;
     for (const p of g.players) p.connected = false;
     g.settings = { ...DEFAULT_SETTINGS, ...g.settings };
+    // Games saved before the bets of the night existed.
+    if (!Array.isArray(g.longBets)) g.longBets = [];
     games.set(g.code, g);
     n += 1;
   }
@@ -189,7 +218,8 @@ export function updateSettings(game: Game, partial: Partial<Settings>): void {
   // Before the first round nobody has played yet: everyone follows the new starting values.
   if (game.status === 'lobby') {
     for (const p of game.players) {
-      p.balance = s.startingAmount;
+      // Chips already staked on a bet of the night stay staked.
+      p.balance = Math.max(0, s.startingAmount - staked(game, p.id));
       p.jokers = s.jokers;
     }
   }
@@ -284,6 +314,10 @@ export function kickPlayer(game: Game, playerId: string): Result<{ name: string 
   // A round cannot go on without one of its players on stage.
   if (round && round.status !== 'resolved' && round.actorIds.includes(playerId)) cancelRound(game);
   game.players = game.players.filter((p) => p.id !== playerId);
+  // Their stakes on the bets of the night leave with them.
+  for (const b of game.longBets) {
+    if (b.status === 'open') b.stakes = b.stakes.filter((x) => x.playerId !== playerId);
+  }
   if (game.round && game.round.status === 'betting') {
     game.round.bets = game.round.bets.filter((b) => b.playerId !== playerId);
     game.round.skipped = game.round.skipped.filter((id) => id !== playerId);
@@ -656,11 +690,142 @@ export function pickWinner(game: Game, outcomeId: string): Result {
   return {};
 }
 
+// --- Bets of the night -----------------------------------------------------
+
+/** Chips a player has waiting on open bets of the night. */
+function staked(game: Game, playerId: string): number {
+  let sum = 0;
+  for (const b of game.longBets) {
+    if (b.status !== 'open') continue;
+    for (const x of b.stakes) if (x.playerId === playerId) sum += x.amount;
+  }
+  return sum;
+}
+
+/** The most a player can stake on a bet of the night: enough is kept to bet on the next round. */
+export function longBetCap(balance: number, minBet: number, maxBet: number): number {
+  return Math.min(maxBet, balance - minBet);
+}
+
+/** The host opens a question for the evening: yes or no, one of the players, or their own answers. */
+export function openLongBet(game: Game, opts: OpenLongBetOpts): Result<{ id: string }> {
+  if (game.status === 'ended') return err('ended');
+  const question = String(opts?.question || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!question) return err('questionRequired');
+  if (game.longBets.filter((b) => b.status === 'open').length >= MAX_OPEN_LONG_BETS) return err('longTooMany');
+
+  let options: LongBetOption[];
+  if (opts.kind === 'players') {
+    options = game.players.map((p, i) => ({ id: `o${i + 1}`, label: p.name }));
+  } else if (opts.kind === 'custom') {
+    const seen = new Set<string>();
+    const labels = (Array.isArray(opts.options) ? opts.options : [])
+      .map((x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 40))
+      .filter((x) => x && !seen.has(x.toLowerCase()) && !!seen.add(x.toLowerCase()))
+      .slice(0, 12);
+    options = labels.map((label, i) => ({ id: `o${i + 1}`, label }));
+  } else {
+    options = [{ id: 'yes', label: '' }, { id: 'no', label: '' }];
+  }
+  if (options.length < 2) return err('longOptions');
+
+  const bet: LongBet = { id: makeId('l'), question, options, status: 'open', stakes: [], winnerId: null, refunded: false, results: null };
+  game.longBets.push(bet);
+  touch(game);
+  return { id: bet.id };
+}
+
+/**
+ * A player stakes on a bet of the night: once per bet, between two challenges. The chips leave
+ * the balance right away, so they cannot be bet twice during the evening.
+ */
+export function placeLongBet(game: Game, playerId: string | undefined, betId: string, optionId: string, requested: number): Result<{ amount: number }> {
+  if (game.status === 'ended') return err('ended');
+  // While a round is live its bets are checked against the balance: it must not move.
+  if (game.round && game.round.status !== 'resolved') return err('longRoundLive');
+  const bet = game.longBets.find((b) => b.id === betId);
+  if (!bet || bet.status !== 'open') return err('longClosed');
+  const player = game.players.find((p) => p.id === playerId);
+  if (!player) return err('playerNotFound');
+  if (!bet.options.some((o) => o.id === optionId)) return err('badTarget');
+  if (bet.stakes.some((x) => x.playerId === player.id)) return err('longAlready');
+
+  const { minBet, maxBet } = game.settings;
+  const cap = longBetCap(player.balance, minBet, maxBet);
+  if (cap < minBet) return err('longNoChips');
+  const amount = Math.floor(requested);
+  if (!Number.isFinite(amount) || amount <= 0) return err('betInvalid');
+  if (amount < minBet) return err('betMin', { n: minBet });
+  if (amount > cap) return err('betMax', { n: cap });
+
+  player.balance -= amount;
+  bet.stakes.push({ playerId: player.id, optionId, amount });
+  touch(game);
+  return { amount };
+}
+
+/** The host settles a bet of the night: losing stakes are shared between the winning ones. */
+export function resolveLongBet(game: Game, betId: string, optionId: string): Result {
+  const bet = game.longBets.find((b) => b.id === betId);
+  if (!bet || bet.status !== 'open') return err('longClosed');
+  if (!bet.options.some((o) => o.id === optionId)) return err('badWinner');
+
+  const { deltas, refunded } = resolveBets(
+    bet.stakes.map((x) => ({ playerId: x.playerId, outcomeId: x.optionId, amount: x.amount, joker: false })),
+    optionId,
+    game.settings.houseBonusPct,
+  );
+  const results: LongBetResult[] = [];
+  for (const x of bet.stakes) {
+    const p = game.players.find((y) => y.id === x.playerId);
+    if (!p) continue;
+    const won = x.optionId === optionId;
+    const delta = refunded ? 0 : deltas[x.playerId] || 0;
+    if (refunded) {
+      p.balance += x.amount;
+    } else {
+      // The stake already left the balance: a winner gets it back with the gain.
+      if (won) p.balance += x.amount + delta;
+      p.stats.bets += 1;
+      p.stats.staked += x.amount;
+      if (won) {
+        p.stats.wins += 1;
+        p.stats.biggestWin = Math.max(p.stats.biggestWin, delta);
+      }
+    }
+    results.push({ player: p.name, optionId: x.optionId, amount: x.amount, delta });
+  }
+  bet.status = 'resolved';
+  bet.winnerId = optionId;
+  bet.refunded = refunded;
+  bet.results = results.sort((a, b) => b.delta - a.delta);
+
+  const settled = game.longBets.filter((b) => b.status === 'resolved');
+  if (settled.length > MAX_SETTLED_LONG_BETS) game.longBets = game.longBets.filter((b) => b !== settled[0]);
+  touch(game);
+  return {};
+}
+
+/** Drops an open bet of the night: every stake goes back to its owner. */
+export function cancelLongBet(game: Game, betId: string): Result {
+  const bet = game.longBets.find((b) => b.id === betId);
+  if (!bet || bet.status !== 'open') return err('longClosed');
+  for (const x of bet.stakes) {
+    const p = game.players.find((y) => y.id === x.playerId);
+    if (p) p.balance += x.amount;
+  }
+  game.longBets = game.longBets.filter((b) => b !== bet);
+  touch(game);
+  return {};
+}
+
 // --- Game end, restart, midnight gift --------------------------------------
 
 export function endGame(game: Game): Result {
   if (game.status === 'ended') return err('ended');
   if (game.round && game.round.status !== 'resolved') cancelRound(game);
+  // Bets of the night nobody settled: the stakes go back before the ranking.
+  for (const b of game.longBets.filter((x) => x.status === 'open')) cancelLongBet(game, b.id);
   game.status = 'ended';
   touch(game);
   return {};
@@ -671,6 +836,7 @@ export function restartGame(game: Game): void {
   game.status = 'lobby';
   game.round = null;
   game.history = [];
+  game.longBets = [];
   game.lastActorIds = [];
   game.lastRound = null;
   game.playedIds = [];
@@ -766,6 +932,29 @@ export function serialize(game: Game, viewerPlayerId: string | null = null): Gam
     };
   }
 
+  const longBets: LongBetView[] = game.longBets.map((b) => {
+    const settled = b.status === 'resolved';
+    const own = me ? b.stakes.find((x) => x.playerId === me.id) : undefined;
+    const totalByOption: Record<string, number> = {};
+    for (const o of b.options) totalByOption[o.id] = 0;
+    for (const x of b.stakes) totalByOption[x.optionId] = (totalByOption[x.optionId] || 0) + x.amount;
+    return {
+      id: b.id,
+      question: b.question,
+      options: b.options,
+      status: b.status,
+      stakerIds: b.stakes.map((x) => x.playerId),
+      pot: b.stakes.reduce((sum, x) => sum + x.amount, 0),
+      winnerId: b.winnerId,
+      refunded: b.refunded,
+      totalByOption: settled ? totalByOption : null,
+      results: settled ? b.results : null,
+      mine: own
+        ? { optionId: own.optionId, amount: own.amount, delta: settled ? b.results?.find((r) => r.player === me!.name)?.delta ?? 0 : null }
+        : null,
+    };
+  });
+
   return {
     code: game.code,
     status: game.status,
@@ -774,6 +963,7 @@ export function serialize(game: Game, viewerPlayerId: string | null = null): Gam
     players: game.players.map(view),
     round: roundView,
     history: game.history,
+    longBets,
     awards: game.status === 'ended' ? computeAwards(game.players) : null,
     giftGiven: game.giftGiven,
     isHost: viewerPlayerId === null,

@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
 import {
-  allGames, cancelRound, createGame, endGame, forceReveal, getGame, giveGift, handleDisconnect, joinGame, kickPlayer,
+  allGames, cancelLongBet, cancelRound, createGame, openLongBet, placeLongBet, resolveLongBet, endGame, forceReveal, getGame, giveGift, handleDisconnect, joinGame, kickPlayer,
   pickWinner, placeBet, rebuyPlayer, rejoinGame, restartGame, serialize, setChallenges, skipBet, startRound, updateSettings,
   type Game,
 } from '../../shared/store.ts';
@@ -166,6 +166,31 @@ export function registerSocketHandlers(io: IO): void {
       broadcast(game);
     });
 
+    // Bets of the night.
+    socket.on('host:openLongBet', (p) => {
+      const game = hosted();
+      if (!game) return;
+      const res = openLongBet(game, { question: p?.question, kind: p?.kind, options: p?.options });
+      if (res.error) return fail(res.error);
+      broadcast(game);
+    });
+
+    socket.on('host:resolveLongBet', (p) => {
+      const game = hosted();
+      if (!game) return;
+      const res = resolveLongBet(game, String(p?.id), String(p?.optionId));
+      if (res.error) return fail(res.error);
+      broadcast(game);
+    });
+
+    socket.on('host:cancelLongBet', (p) => {
+      const game = hosted();
+      if (!game) return;
+      const res = cancelLongBet(game, String(p?.id));
+      if (res.error) return fail(res.error);
+      broadcast(game);
+    });
+
     // --- Player -------------------------------------------------------------
 
     socket.on('player:join', (p, ack) => {
@@ -203,6 +228,14 @@ export function registerSocketHandlers(io: IO): void {
       const game = played();
       if (!game) return;
       const res = skipBet(game, socket.data.playerId);
+      if (res.error) return fail(res.error);
+      broadcast(game);
+    });
+
+    socket.on('player:placeLongBet', (p) => {
+      const game = played();
+      if (!game) return;
+      const res = placeLongBet(game, socket.data.playerId, String(p?.id), String(p?.optionId), Number(p?.amount));
       if (res.error) return fail(res.error);
       broadcast(game);
     });

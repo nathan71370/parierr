@@ -6,6 +6,7 @@
   import BetForm from '../components/BetForm.svelte';
   import Burst from '../components/Burst.svelte';
   import Chips from '../components/Chips.svelte';
+  import LongBetsPlayer from '../components/LongBetsPlayer.svelte';
   import Midnight from '../components/Midnight.svelte';
   import Podium from '../components/Podium.svelte';
   import Stage from '../components/Stage.svelte';
@@ -13,7 +14,7 @@
   import { clock } from '../lib/clock.svelte.ts';
   import { cue, unlockAudio } from '../lib/feedback.svelte.ts';
   import { forfeit, label, msg, outcomeName, t } from '../lib/i18n.svelte.ts';
-  import { joinGame, leaveGame, online, placeBet, resumePlayer, savedPlayer, skipBet } from '../lib/online.svelte.ts';
+  import { joinGame, leaveGame, online, placeBet, placeLongBet, resumePlayer, savedPlayer, skipBet } from '../lib/online.svelte.ts';
   import { navigate, route } from '../lib/router.svelte.ts';
 
   const linkCode = (route.query.get('code') || '').toUpperCase();
@@ -201,6 +202,8 @@
           <p class="muted">{t('brokeAfter')}</p>
         </section>
       {/if}
+
+      <LongBetsPlayer {game} {you} onStake={placeLongBet} />
 
       {#if players.length > 1}
         <h2 class="section-title">{t('ranking')}</h2>

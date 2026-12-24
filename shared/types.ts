@@ -162,6 +162,51 @@ export interface YouView extends PlayerView {
   skipped: boolean;
 }
 
+// --- Bets of the night ------------------------------------------------------
+// A question the host opens for the whole evening ("who falls asleep first?"). Players stake on
+// it between two challenges, whenever they like, and the host settles it later.
+
+export type LongBetKind = 'yesno' | 'players' | 'custom';
+
+/** id 'yes' | 'no' (the client translates them), or 'o1', 'o2'… with the text to show. */
+export interface LongBetOption {
+  id: string;
+  label: string;
+}
+
+export interface LongBetResult {
+  player: string;
+  optionId: string;
+  amount: number;
+  /** Chips won (positive) or lost (negative); 0 when stakes were given back. */
+  delta: number;
+}
+
+export interface LongBetView {
+  id: string;
+  question: string;
+  options: LongBetOption[];
+  status: 'open' | 'resolved';
+  /** Who has staked: everybody sees that, nobody sees on what until it is settled. */
+  stakerIds: string[];
+  /** Chips staked in total. */
+  pot: number;
+  winnerId: string | null;
+  /** Nobody had staked on the right answer: stakes were given back. */
+  refunded: boolean;
+  totalByOption: Record<string, number> | null;
+  results: LongBetResult[] | null;
+  /** The viewer's own stake. */
+  mine: { optionId: string; amount: number; delta: number | null } | null;
+}
+
+export interface OpenLongBetOpts {
+  question: string;
+  kind: LongBetKind;
+  /** kind 'custom': the answers to choose from. */
+  options?: string[];
+}
+
 export type AwardId = 'oracle' | 'highRoller' | 'star' | 'jackpot' | 'onFire' | 'broke';
 
 export interface Award {
@@ -178,6 +223,7 @@ export interface GameState {
   players: PlayerView[];
   round: RoundView | null;
   history: HistoryEntry[];
+  longBets: LongBetView[];
   /** Set once the game has ended. */
   awards: Award[] | null;
   /** The midnight gift was already handed out. */
@@ -231,10 +277,14 @@ export interface ClientToServerEvents {
   'host:endGame': () => void;
   'host:restart': () => void;
   'host:gift': () => void;
+  'host:openLongBet': (p: OpenLongBetOpts) => void;
+  'host:resolveLongBet': (p: { id: string; optionId: string }) => void;
+  'host:cancelLongBet': (p: { id: string }) => void;
   'player:join': (p: { code: string; name: string }, ack: Ack<{ code: string; playerId: string; name: string }>) => void;
   'player:rejoin': (p: { code: string; playerId: string }, ack: Ack<{ ok: true }>) => void;
   'player:placeBet': (p: { amount: number; outcomeId: string; joker?: boolean }) => void;
   'player:skip': () => void;
+  'player:placeLongBet': (p: { id: string; optionId: string; amount: number }) => void;
 }
 
 export interface SocketData {

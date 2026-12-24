@@ -129,6 +129,9 @@ export const hostApi: HostApi = {
   endGame: () => socket?.emit('host:endGame'),
   restart: () => socket?.emit('host:restart'),
   gift: () => socket?.emit('host:gift'),
+  openLongBet: (opts) => socket?.emit('host:openLongBet', opts),
+  resolveLongBet: (id, optionId) => socket?.emit('host:resolveLongBet', { id, optionId }),
+  cancelLongBet: (id) => socket?.emit('host:cancelLongBet', { id }),
 };
 
 // --- Player ----------------------------------------------------------------
@@ -173,4 +176,7 @@ export const placeBet = (amount: number, outcomeId: string, joker: boolean): voi
 };
 export const skipBet = (): void => {
   socket?.emit('player:skip');
+};
+export const placeLongBet = (id: string, optionId: string, amount: number): void => {
+  socket?.emit('player:placeLongBet', { id, optionId, amount });
 };

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { computeAwards, computeOdds, emptyStats, pickActors, resolveBets, validateBet } from './logic.ts';
 import {
-  addPlayer, cancelRound, createGame, endGame, exportGames, giveGift, importGames, kickPlayer, pickWinner, placeBet,
+  addPlayer, cancelLongBet, cancelRound, createGame, openLongBet, placeLongBet, resolveLongBet, endGame, exportGames, giveGift, importGames, kickPlayer, pickWinner, placeBet,
   rebuyPlayer, restartGame, serialize, skipBet, stageSize, startRound, updateSettings, handleDisconnect, type Game,
 } from './store.ts';
 
@@ -182,4 +182,88 @@ test('gift, end, awards, restart, save and load', () => {
   restartGame(game);
   assert.equal(serialize(game).status, 'lobby');
   assert.equal(computeAwards([{ name: 'x', stats: emptyStats() }]).length, 0);
+});
+
+test('a bet of the night: stakes wait, the host settles it later', () => {
+  const { game, ids } = gameWith(['Ana', 'Bob', 'Cid', 'Dan']);
+  updateSettings(game, { maxBet: 100 });
+  assert.equal(openLongBet(game, { question: ' ', kind: 'yesno' }).error!.code, 'questionRequired');
+  assert.equal(openLongBet(game, { question: 'Q', kind: 'custom', options: ['one', 'One', ' '] }).error!.code, 'longOptions');
+  const id = openLongBet(game, { question: 'Does Lea spill a glass before midnight?', kind: 'yesno' }).id!;
+  // Enough must be kept to bet on the next round.
+  assert.equal(placeLongBet(game, ids.Ana, id, 'yes', 100).error!.code, 'betMax');
+  assert.equal(placeLongBet(game, ids.Ana, id, 'maybe', 10).error!.code, 'badTarget');
+  assert.equal(placeLongBet(game, ids.Ana, id, 'yes', 30).amount, 30);
+  assert.equal(placeLongBet(game, ids.Ana, id, 'no', 10).error!.code, 'longAlready');
+  assert.equal(placeLongBet(game, ids.Bob, id, 'yes', 10).error, undefined);
+  // The chips left the balance; nobody sees what the others chose.
+  const open = serialize(game, ids.Ana);
+  assert.equal(open.you!.balance, 70);
+  assert.deepEqual(open.longBets[0].mine, { optionId: 'yes', amount: 30, delta: null });
+  assert.equal(open.longBets[0].pot, 40);
+  assert.equal(open.longBets[0].totalByOption, null);
+  assert.equal(open.longBets[0].results, null);
+  assert.deepEqual(open.longBets[0].stakerIds, [ids.Ana, ids.Bob]);
+
+  // Not while a round is being played.
+  startRound(game, { mode: 'custom', question: 'Race', actorIds: [ids.Ana, ids.Bob] });
+  assert.equal(placeLongBet(game, ids.Cid, id, 'no', 40).error!.code, 'longRoundLive');
+  skipBet(game, ids.Cid);
+  skipBet(game, ids.Dan);
+  pickWinner(game, ids.Ana);
+  assert.equal(placeLongBet(game, ids.Cid, id, 'no', 40).error, undefined);
+
+  assert.equal(resolveLongBet(game, id, 'maybe').error!.code, 'badWinner');
+  assert.equal(resolveLongBet(game, id, 'yes').error, undefined);
+  assert.equal(resolveLongBet(game, id, 'yes').error!.code, 'longClosed');
+  const s = serialize(game, ids.Ana);
+  // Cid's 40 are shared 30/10 between Ana and Bob; Ana also has the stage reward (+50).
+  assert.equal(s.you!.balance, 70 + 50 + 30 + 30);
+  assert.equal(s.players.find((p) => p.name === 'Bob')!.balance, 110);
+  assert.equal(s.players.find((p) => p.name === 'Cid')!.balance, 60);
+  assert.equal(s.longBets[0].status, 'resolved');
+  assert.equal(s.longBets[0].mine!.delta, 30);
+  assert.deepEqual(s.longBets[0].totalByOption, { yes: 40, no: 40 });
+  assert.deepEqual(s.longBets[0].results![0], { player: 'Ana', optionId: 'yes', amount: 30, delta: 30 });
+});
+
+test('bets of the night: options, refunds, cancelling, the end of the game', () => {
+  const { game, ids } = gameWith(['Ana', 'Bob', 'Cid']);
+  const who = openLongBet(game, { question: 'Who falls asleep first?', kind: 'players' }).id!;
+  assert.deepEqual(serialize(game).longBets[0].options.map((o) => o.label), ['Ana', 'Bob', 'Cid']);
+  placeLongBet(game, ids.Ana, who, 'o2', 20);
+  placeLongBet(game, ids.Bob, who, 'o3', 20);
+  // Changing the starting chips before the first round keeps what is staked.
+  updateSettings(game, { startingAmount: 200 });
+  assert.equal(game.players[0].balance, 180);
+  // Nobody was right: everything is given back.
+  resolveLongBet(game, who, 'o1');
+  assert.equal(serialize(game).longBets[0].refunded, true);
+  assert.deepEqual(game.players.map((p) => p.balance), [200, 200, 200]);
+
+  const custom = openLongBet(game, { question: 'First song?', kind: 'custom', options: ['Abba', 'Queen', 'abba'] }).id!;
+  assert.equal(serialize(game).longBets.find((b) => b.id === custom)!.options.length, 2);
+  placeLongBet(game, ids.Ana, custom, 'o1', 25);
+  assert.equal(cancelLongBet(game, custom).error, undefined);
+  assert.equal(game.players[0].balance, 200);
+  assert.equal(game.longBets.length, 1);
+
+  // A kicked player takes their stake away; open bets are given back when the game ends.
+  const last = openLongBet(game, { question: 'Rain at midnight?', kind: 'yesno' }).id!;
+  placeLongBet(game, ids.Bob, last, 'yes', 30);
+  placeLongBet(game, ids.Cid, last, 'no', 30);
+  kickPlayer(game, ids.Cid);
+  assert.equal(serialize(game).longBets.find((b) => b.id === last)!.pot, 30);
+  endGame(game);
+  assert.equal(game.players.find((p) => p.id === ids.Bob)!.balance, 200);
+  assert.equal(game.longBets.length, 1);
+  assert.equal(placeLongBet(game, ids.Bob, who, 'o1', 10).error!.code, 'ended');
+  restartGame(game);
+  assert.equal(game.longBets.length, 0);
+
+  // A game saved before this feature loads with an empty list.
+  const copy = JSON.parse(JSON.stringify(exportGames().filter((g) => g.code === game.code)));
+  delete copy[0].longBets;
+  importGames(copy);
+  assert.deepEqual(serialize(exportGames().find((g) => g.code === game.code)!).longBets, []);
 });

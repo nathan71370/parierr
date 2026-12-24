@@ -1,7 +1,7 @@
 // The one-device game: the same state machine as the server, run in the browser. No code, no
 // network. The game is kept on the device, so closing the tab by mistake loses nothing.
 import {
-  addPlayer, cancelRound, createGame, endGame, exportGames, forceReveal, giveGift, importGames, kickPlayer, pickWinner,
+  addPlayer, cancelLongBet, cancelRound, createGame, openLongBet, placeLongBet, resolveLongBet, endGame, exportGames, forceReveal, giveGift, importGames, kickPlayer, pickWinner,
   placeBet, rebuyPlayer, restartGame, serialize, setChallenges, skipBet, startRound, updateSettings, deleteGame, type Game,
 } from '../../../shared/store.ts';
 import type { GameState, Msg } from '../../../shared/types.ts';
@@ -85,4 +85,8 @@ export const localApi: HostApi = {
   },
   placeBet: (playerId, amount, outcomeId, joker) => void run((g) => placeBet(g, playerId, amount, outcomeId, joker)),
   skip: (playerId) => void run((g) => skipBet(g, playerId)),
+  openLongBet: (opts) => void run((g) => openLongBet(g, opts)),
+  resolveLongBet: (id, optionId) => void run((g) => resolveLongBet(g, id, optionId)),
+  cancelLongBet: (id) => void run((g) => cancelLongBet(g, id)),
+  placeLongBet: (playerId, id, optionId, amount) => void run((g) => placeLongBet(g, playerId, id, optionId, amount)),
 };

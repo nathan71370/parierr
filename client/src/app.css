@@ -185,6 +185,24 @@
 .deltas .chip[data-won='false'], .history-bet[data-won='false'] { color: var(--muted); }
 .deltas .chip[data-won='true'] { border-color: var(--ink); }
 
+/* ---- bets of the night ---- */
+.long-bets { display: grid; gap: 12px; min-width: 0; }
+.long-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.long-head .section-title { margin: 0; }
+.long-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.long-card { display: grid; gap: 8px; min-width: 0; }
+.long-question { font: 800 19px/1.2 var(--display) !important; letter-spacing: -0.02em; margin: 0 !important; text-wrap: balance; overflow-wrap: anywhere; }
+.long-card .round-actions { margin-top: 4px; }
+.long-card > .btn { justify-self: start; }
+.long-card .outcome, .long-card .field { background: var(--paper); }
+.long-card .outcome[aria-pressed='true'] { background: var(--ink); }
+.long-stake { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.long-stake .hot-seat-who { margin-bottom: 0; }
+.long-answers { min-height: 96px; }
+.long-done { border: 1px dashed var(--line); background: none; }
+.long-done[data-delta='1'] { border: 0; background: var(--ink); color: var(--paper); }
+.phone-round + .long-bets, .state-card + .long-bets, .broke-card + .long-bets { margin-top: 20px; }
+
 /* ---- one device: bets in turn ---- */
 .hot-seat { display: grid; gap: 8px; justify-items: center; padding: 20px 0 6px; text-align: center; }
 .hot-seat h3 { font: 800 24px/1.1 var(--display) !important; margin: 4px 0 0 !important; }

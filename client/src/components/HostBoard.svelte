@@ -11,6 +11,7 @@
   import HistoryList from './HistoryList.svelte';
   import JoinCard from './JoinCard.svelte';
   import Launcher from './Launcher.svelte';
+  import LongBetsHost from './LongBetsHost.svelte';
   import Midnight from './Midnight.svelte';
   import PlayerList from './PlayerList.svelte';
   import Podium from './Podium.svelte';
@@ -41,7 +42,8 @@
   });
 
   function end(): void {
-    if (confirm(t('endGameConfirm'))) api.endGame();
+    const open = game.longBets.some((b) => b.status === 'open');
+    if (confirm(open ? `${t('endGameConfirm')}\n${t('long.endHint')}` : t('endGameConfirm'))) api.endGame();
   }
 </script>
 
@@ -67,6 +69,7 @@
           {#if !live}
             <Launcher {game} {api} />
           {/if}
+          <LongBetsHost {game} {api} />
           <HistoryList history={game.history} />
         </div>
         <aside class="board-side">
